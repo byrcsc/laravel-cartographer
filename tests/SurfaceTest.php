@@ -10,6 +10,7 @@ use Byrcsc\Cartographer\GraphAssembler;
 use Byrcsc\Cartographer\GraphAssemblyException;
 use Byrcsc\Cartographer\GraphEdge;
 use Byrcsc\Cartographer\GraphEntity;
+use Byrcsc\Cartographer\MermaidRenderer;
 use Byrcsc\Cartographer\ModelDiscovery;
 use Byrcsc\Cartographer\Relationship;
 use Byrcsc\Cartographer\RelationshipDetector;
@@ -35,6 +36,7 @@ dataset('public surface', [
     GraphAssemblyException::class,
     GraphEdge::class,
     GraphEntity::class,
+    MermaidRenderer::class,
     ModelDiscovery::class,
     Relationship::class,
     RelationshipDetector::class,
