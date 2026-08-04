@@ -1,0 +1,20 @@
+providers:
+    - Byrcsc\Cartographer\CartographerServiceProvider
+
+# The fixture schema defines its own users table, so testbench's default
+# application migrations stay out of the way.
+migrations:
+    - workbench/database/migrations
+
+workbench:
+    start: '/'
+    install: false
+    health: false
+    discovers:
+        web: false
+        api: false
+        commands: true
+    build:
+        - create-sqlite-db
+        - db-wipe
+        - migrate-refresh
