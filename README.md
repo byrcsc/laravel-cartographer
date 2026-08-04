@@ -155,6 +155,9 @@ return [
     // Default output location, relative to the project root.
     'output' => 'docs/erd.md',
 
+    // Default renderer format: markdown | mmd.
+    'format' => 'markdown',
+
     'columns' => [
         // all | keys | none
         'mode' => 'all',

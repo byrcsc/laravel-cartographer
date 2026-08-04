@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Byrcsc\Cartographer\AtomicFileWriter;
 use Byrcsc\Cartographer\CartographerServiceProvider;
 use Byrcsc\Cartographer\Commands\ErdCommand;
 use Byrcsc\Cartographer\DatabaseSchema;
@@ -28,6 +29,7 @@ use Byrcsc\Cartographer\TableSchema;
  * reflected here is a breaking change that slipped through.
  */
 dataset('public surface', [
+    AtomicFileWriter::class,
     CartographerServiceProvider::class,
     ErdCommand::class,
     DatabaseSchema::class,
@@ -59,6 +61,7 @@ it('registers the service provider', function (): void {
 
 it('merges the package config', function (): void {
     expect(config('cartographer.output'))->toBe('docs/erd.md')
+        ->and(config('cartographer.format'))->toBe('markdown')
         ->and(config('cartographer.columns.mode'))->toBe('all')
         ->and(config('cartographer.relations.strict_types_only'))->toBeFalse()
         ->and(config('cartographer.connection'))->toBeNull();
