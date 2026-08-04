@@ -13,21 +13,69 @@ php artisan cartographer:erd
 
 ```mermaid
 erDiagram
-    users ||--o{ posts : posts
-    users ||--o{ comments : comments
+    categories }o--|| categories : "parent"
+    categories ||--o{ categories : "children"
+    categories ||--o{ posts : "posts"
+    comments }o--|| posts : "commentable (morph)"
+    comments }o--|| users : "author"
+    comments }o--|| users : "commentable (morph)"
+    documents }o--|| users : "owner"
+    posts }o--|| categories : "category"
     posts ||--o{ comments : "commentable (morph)"
-    posts }o--o{ tags : tags
+    posts ||--o| comments : "commentable (morph)"
+    posts }o--o{ tags : "tags"
+    posts }o--o{ tags : "taggable (morph)"
+    posts }o--|| users : "author"
+    tags }o--o{ posts : "posts"
+    tags }o--o{ posts : "taggable (morph)"
+    telemetry_events }o--|| users : "alternateUser"
+    telemetry_events }o--|| users : "untypedUser"
+    telemetry_events }o--|| users : "user"
+    users ||--o{ comments : "postComments (through)"
+    users ||--o| comments : "firstPostComment (through)"
+    users ||--o{ comments : "commentable (morph)"
+    users ||--o{ documents : "documents"
+    users ||--o| documents : "primaryDocument"
+    users ||--o{ posts : "posts"
 
-    users {
+    categories {
         bigint id PK
-        varchar name
-        varchar email UK
-        timestamp created_at
+        bigint parent_id FK
+    }
+    comments {
+        bigint author_id FK
+        bigint id PK
+    }
+    documents {
+        varchar id PK
+        bigint owner_id FK
+    }
+    post_tag {
+        bigint id PK
+        bigint post_id FK, UK
+        bigint tag_id FK, UK
     }
     posts {
+        bigint author_id FK
+        bigint category_id FK
+        bigint id PK
+    }
+    taggables {
+        bigint tag_id FK, UK
+        bigint taggable_id UK
+        varchar taggable_type UK
+    }
+    tags {
+        bigint id PK
+        varchar name UK
+    }
+    telemetry_events {
         bigint id PK
         bigint user_id FK
-        varchar title
+    }
+    users {
+        varchar email UK
+        bigint id PK
     }
 ```
 
@@ -106,6 +154,9 @@ return [
 
     // Default output location, relative to the project root.
     'output' => 'docs/erd.md',
+
+    // Default renderer format: markdown | mmd.
+    'format' => 'markdown',
 
     'columns' => [
         // all | keys | none

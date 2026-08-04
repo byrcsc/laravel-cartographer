@@ -6,10 +6,18 @@ namespace Workbench\App\Models;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 final class User extends BaseModel
 {
+    /** @return HasOne<Document, $this> */
+    public function primaryDocument(): HasOne
+    {
+        return $this->hasOne(Document::class, 'owner_id');
+    }
+
     /** @return HasMany<Post, $this> */
     public function posts(): HasMany
     {
@@ -27,6 +35,12 @@ final class User extends BaseModel
     public function postComments(): HasManyThrough
     {
         return $this->hasManyThrough(Comment::class, Post::class, 'author_id', 'commentable_id');
+    }
+
+    /** @return HasOneThrough<Comment, Post, $this> */
+    public function firstPostComment(): HasOneThrough
+    {
+        return $this->hasOneThrough(Comment::class, Post::class, 'author_id', 'commentable_id');
     }
 
     /** @return MorphMany<Comment, $this> */

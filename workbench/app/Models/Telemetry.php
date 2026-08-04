@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Workbench\App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use RuntimeException;
 
 /**
@@ -18,10 +19,36 @@ final class Telemetry extends BaseModel
     /** @var list<string> */
     public static array $sideEffects = [];
 
+    public static bool $alternateAsHasOne = false;
+
     /** @return BelongsTo<User, $this> */
     public function subject(): BelongsTo
     {
         throw new RuntimeException('Telemetry::subject() is not resolvable.');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<User, $this>|HasOne<User, $this> */
+    public function alternateUser(): BelongsTo|HasOne
+    {
+        if (self::$alternateAsHasOne) {
+            return $this->hasOne(User::class, 'id', 'user_id');
+        }
+
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function untypedUser()
+    {
+        self::$sideEffects[] = 'untypedUser';
+
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function flush(): void

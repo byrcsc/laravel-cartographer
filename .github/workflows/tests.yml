@@ -73,7 +73,7 @@ jobs:
         run: composer test
         env:
           DB_CONNECTION: ${{ matrix.db }}
-          DB_DATABASE: cartographer
+          DB_DATABASE: ${{ matrix.db == 'sqlite' && ':memory:' || 'cartographer' }}
           DB_HOST: 127.0.0.1
           DB_USERNAME: ${{ matrix.db == 'pgsql' && 'postgres' || 'root' }}
           DB_PASSWORD: ${{ matrix.db == 'pgsql' && 'password' || '' }}

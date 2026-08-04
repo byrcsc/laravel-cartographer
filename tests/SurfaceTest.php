@@ -2,8 +2,26 @@
 
 declare(strict_types=1);
 
+use Byrcsc\Cartographer\AtomicFileWriter;
 use Byrcsc\Cartographer\CartographerServiceProvider;
 use Byrcsc\Cartographer\Commands\ErdCommand;
+use Byrcsc\Cartographer\DatabaseSchema;
+use Byrcsc\Cartographer\Graph;
+use Byrcsc\Cartographer\GraphAssembler;
+use Byrcsc\Cartographer\GraphAssemblyException;
+use Byrcsc\Cartographer\GraphEdge;
+use Byrcsc\Cartographer\GraphEntity;
+use Byrcsc\Cartographer\MermaidRenderer;
+use Byrcsc\Cartographer\ModelDiscovery;
+use Byrcsc\Cartographer\Relationship;
+use Byrcsc\Cartographer\RelationshipDetector;
+use Byrcsc\Cartographer\SchemaColumn;
+use Byrcsc\Cartographer\SchemaForeignKey;
+use Byrcsc\Cartographer\SchemaIndex;
+use Byrcsc\Cartographer\SchemaReader;
+use Byrcsc\Cartographer\SchemaReadException;
+use Byrcsc\Cartographer\SchemaTypeNormalizer;
+use Byrcsc\Cartographer\TableSchema;
 
 /**
  * The public surface of the package. Every class a consumer may reference by
@@ -11,8 +29,26 @@ use Byrcsc\Cartographer\Commands\ErdCommand;
  * reflected here is a breaking change that slipped through.
  */
 dataset('public surface', [
+    AtomicFileWriter::class,
     CartographerServiceProvider::class,
     ErdCommand::class,
+    DatabaseSchema::class,
+    Graph::class,
+    GraphAssembler::class,
+    GraphAssemblyException::class,
+    GraphEdge::class,
+    GraphEntity::class,
+    MermaidRenderer::class,
+    ModelDiscovery::class,
+    Relationship::class,
+    RelationshipDetector::class,
+    SchemaColumn::class,
+    SchemaForeignKey::class,
+    SchemaIndex::class,
+    SchemaReader::class,
+    SchemaReadException::class,
+    SchemaTypeNormalizer::class,
+    TableSchema::class,
 ]);
 
 it('exposes every public class', function (string $class): void {
@@ -25,6 +61,7 @@ it('registers the service provider', function (): void {
 
 it('merges the package config', function (): void {
     expect(config('cartographer.output'))->toBe('docs/erd.md')
+        ->and(config('cartographer.format'))->toBe('markdown')
         ->and(config('cartographer.columns.mode'))->toBe('all')
         ->and(config('cartographer.relations.strict_types_only'))->toBeFalse()
         ->and(config('cartographer.connection'))->toBeNull();

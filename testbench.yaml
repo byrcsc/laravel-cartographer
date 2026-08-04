@@ -11,6 +11,7 @@ workbench:
     install: false
     health: false
     discovers:
+        config: true
         web: false
         api: false
         commands: true
