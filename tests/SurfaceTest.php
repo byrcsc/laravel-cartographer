@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Byrcsc\Cartographer\CartographerServiceProvider;
 use Byrcsc\Cartographer\Commands\ErdCommand;
 use Byrcsc\Cartographer\ModelDiscovery;
+use Byrcsc\Cartographer\Relationship;
+use Byrcsc\Cartographer\RelationshipDetector;
 
 /**
  * The public surface of the package. Every class a consumer may reference by
@@ -15,6 +17,8 @@ dataset('public surface', [
     CartographerServiceProvider::class,
     ErdCommand::class,
     ModelDiscovery::class,
+    Relationship::class,
+    RelationshipDetector::class,
 ]);
 
 it('exposes every public class', function (string $class): void {

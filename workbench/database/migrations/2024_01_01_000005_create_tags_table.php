@@ -27,10 +27,17 @@ return new class extends Migration
 
             $table->unique(['post_id', 'tag_id']);
         });
+
+        Schema::create('taggables', function (Blueprint $table): void {
+            $table->foreignId('tag_id')->constrained()->cascadeOnDelete();
+            $table->morphs('taggable');
+            $table->unique(['tag_id', 'taggable_id', 'taggable_type']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('taggables');
         Schema::dropIfExists('post_tag');
         Schema::dropIfExists('tags');
     }
