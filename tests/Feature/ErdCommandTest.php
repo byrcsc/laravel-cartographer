@@ -88,7 +88,7 @@ it('round trips every command option through the complete pipeline', function ()
         '--exclude-relations' => 'through,morph',
         '--format' => 'mmd',
         '--output' => $path,
-        '--connection' => 'testing',
+        '--connection' => activeTestDatabaseConnection(),
     ]);
     $diagram = File::get($path);
 
@@ -113,7 +113,7 @@ it('lets command options override configured values', function (): void {
         '--format' => 'markdown',
         '--output' => $cliPath,
         '--exclude-relations' => 'through',
-        '--connection' => 'testing',
+        '--connection' => activeTestDatabaseConnection(),
     ]);
     $diagram = File::get($cliPath);
 

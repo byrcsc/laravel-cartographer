@@ -37,10 +37,11 @@ it('matches the normalized cross-driver schema snapshot', function (): void {
 });
 
 it('uses configured connections and explicit overrides', function (): void {
-    $configured = new SchemaReader(app(DatabaseManager::class), 'testing');
+    $connection = activeTestDatabaseConnection();
+    $configured = new SchemaReader(app(DatabaseManager::class), $connection);
     $reader = new SchemaReader(app(DatabaseManager::class), 'broken_schema');
 
-    $schema = $reader->read('testing');
+    $schema = $reader->read($connection);
 
     expect($configured->read()->table('users'))->not->toBeNull()
         ->and($schema->table('users'))->not->toBeNull();
@@ -52,7 +53,7 @@ it('resolves the configured connection through the service container', function 
 
     expect(fn () => app(SchemaReader::class)->read())
         ->toThrow(SchemaReadException::class, 'database connection [broken_schema]')
-        ->and(app(SchemaReader::class)->read('testing')->table('users'))->not->toBeNull();
+        ->and(app(SchemaReader::class)->read(activeTestDatabaseConnection())->table('users'))->not->toBeNull();
 });
 
 it('never reads rows from user tables', function (): void {
