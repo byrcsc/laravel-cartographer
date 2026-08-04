@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 use Byrcsc\Cartographer\CartographerServiceProvider;
 use Byrcsc\Cartographer\Commands\ErdCommand;
+use Byrcsc\Cartographer\DatabaseSchema;
 use Byrcsc\Cartographer\ModelDiscovery;
 use Byrcsc\Cartographer\Relationship;
 use Byrcsc\Cartographer\RelationshipDetector;
+use Byrcsc\Cartographer\SchemaColumn;
+use Byrcsc\Cartographer\SchemaForeignKey;
+use Byrcsc\Cartographer\SchemaIndex;
+use Byrcsc\Cartographer\SchemaReader;
+use Byrcsc\Cartographer\SchemaReadException;
+use Byrcsc\Cartographer\SchemaTypeNormalizer;
+use Byrcsc\Cartographer\TableSchema;
 
 /**
  * The public surface of the package. Every class a consumer may reference by
@@ -16,9 +24,17 @@ use Byrcsc\Cartographer\RelationshipDetector;
 dataset('public surface', [
     CartographerServiceProvider::class,
     ErdCommand::class,
+    DatabaseSchema::class,
     ModelDiscovery::class,
     Relationship::class,
     RelationshipDetector::class,
+    SchemaColumn::class,
+    SchemaForeignKey::class,
+    SchemaIndex::class,
+    SchemaReader::class,
+    SchemaReadException::class,
+    SchemaTypeNormalizer::class,
+    TableSchema::class,
 ]);
 
 it('exposes every public class', function (string $class): void {

@@ -1,0 +1,594 @@
+{
+    "tables": [
+        {
+            "name": "categories",
+            "columns": [
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "name",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "parent_id",
+                    "type": "bigint",
+                    "nullable": true
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                }
+            ],
+            "foreignKeys": [
+                {
+                    "name": "foreign:parent_id->categories(id)",
+                    "columns": [
+                        "parent_id"
+                    ],
+                    "referencedTable": "categories",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "comments",
+            "columns": [
+                {
+                    "name": "author_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "body",
+                    "type": "text",
+                    "nullable": false
+                },
+                {
+                    "name": "commentable_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "commentable_type",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                }
+            ],
+            "foreignKeys": [
+                {
+                    "name": "foreign:author_id->users(id)",
+                    "columns": [
+                        "author_id"
+                    ],
+                    "referencedTable": "users",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "documents",
+            "columns": [
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "owner_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "title",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                }
+            ],
+            "foreignKeys": [
+                {
+                    "name": "foreign:owner_id->users(id)",
+                    "columns": [
+                        "owner_id"
+                    ],
+                    "referencedTable": "users",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "legacy_audit_log",
+            "columns": [
+                {
+                    "name": "action",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "actor",
+                    "type": "varchar",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "logged_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                }
+            ],
+            "foreignKeys": []
+        },
+        {
+            "name": "migrations",
+            "columns": [
+                {
+                    "name": "batch",
+                    "type": "integer",
+                    "nullable": false
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "migration",
+                    "type": "varchar",
+                    "nullable": false
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                }
+            ],
+            "foreignKeys": []
+        },
+        {
+            "name": "post_tag",
+            "columns": [
+                {
+                    "name": "added_by",
+                    "type": "varchar",
+                    "nullable": true
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "post_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "sort_order",
+                    "type": "integer",
+                    "nullable": false
+                },
+                {
+                    "name": "tag_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                },
+                {
+                    "name": "unique:post_id,tag_id",
+                    "columns": [
+                        "post_id",
+                        "tag_id"
+                    ],
+                    "unique": true,
+                    "primary": false
+                }
+            ],
+            "foreignKeys": [
+                {
+                    "name": "foreign:post_id->posts(id)",
+                    "columns": [
+                        "post_id"
+                    ],
+                    "referencedTable": "posts",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                },
+                {
+                    "name": "foreign:tag_id->tags(id)",
+                    "columns": [
+                        "tag_id"
+                    ],
+                    "referencedTable": "tags",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "posts",
+            "columns": [
+                {
+                    "name": "author_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "body",
+                    "type": "text",
+                    "nullable": true
+                },
+                {
+                    "name": "category_id",
+                    "type": "bigint",
+                    "nullable": true
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "published_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "title",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                }
+            ],
+            "foreignKeys": [
+                {
+                    "name": "foreign:author_id->users(id)",
+                    "columns": [
+                        "author_id"
+                    ],
+                    "referencedTable": "users",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                },
+                {
+                    "name": "foreign:category_id->categories(id)",
+                    "columns": [
+                        "category_id"
+                    ],
+                    "referencedTable": "categories",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "taggables",
+            "columns": [
+                {
+                    "name": "tag_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "taggable_id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "taggable_type",
+                    "type": "varchar",
+                    "nullable": false
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "unique:tag_id,taggable_id,taggable_type",
+                    "columns": [
+                        "tag_id",
+                        "taggable_id",
+                        "taggable_type"
+                    ],
+                    "unique": true,
+                    "primary": false
+                }
+            ],
+            "foreignKeys": [
+                {
+                    "name": "foreign:tag_id->tags(id)",
+                    "columns": [
+                        "tag_id"
+                    ],
+                    "referencedTable": "tags",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "tags",
+            "columns": [
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "name",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                },
+                {
+                    "name": "unique:name",
+                    "columns": [
+                        "name"
+                    ],
+                    "unique": true,
+                    "primary": false
+                }
+            ],
+            "foreignKeys": []
+        },
+        {
+            "name": "telemetry_events",
+            "columns": [
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "name",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "payload",
+                    "type": "text",
+                    "nullable": true
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "user_id",
+                    "type": "bigint",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                }
+            ],
+            "foreignKeys": [
+                {
+                    "name": "foreign:user_id->users(id)",
+                    "columns": [
+                        "user_id"
+                    ],
+                    "referencedTable": "users",
+                    "referencedColumns": [
+                        "id"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "users",
+            "columns": [
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": true
+                },
+                {
+                    "name": "email",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "nullable": false
+                },
+                {
+                    "name": "name",
+                    "type": "varchar",
+                    "nullable": false
+                },
+                {
+                    "name": "remember_token",
+                    "type": "varchar",
+                    "nullable": true
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": true
+                }
+            ],
+            "indexes": [
+                {
+                    "name": "primary:id",
+                    "columns": [
+                        "id"
+                    ],
+                    "unique": true,
+                    "primary": true
+                },
+                {
+                    "name": "unique:email",
+                    "columns": [
+                        "email"
+                    ],
+                    "unique": true,
+                    "primary": false
+                }
+            ],
+            "foreignKeys": []
+        }
+    ]
+}
