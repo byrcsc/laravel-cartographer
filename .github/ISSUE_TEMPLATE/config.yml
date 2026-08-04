@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/byrcsc/laravel-cartographer/discussions
+    about: Usage questions and feature ideas both live in discussions.
+  - name: Security vulnerability
+    url: https://github.com/byrcsc/laravel-cartographer/security/advisories/new
+    about: Please report security problems privately, never in a public issue.

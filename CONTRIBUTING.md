@@ -58,8 +58,10 @@ vendor/bin/pest tests/Feature/ErdCommandTest.php
 
 - One concern per pull request.
 - Add a test that fails without your change.
-- Update the README if you changed something it documents. If the README
-  describes it, it is public API and covered by semantic versioning.
+- Update the README and the documentation if you changed something they
+  describe. The command options, the config keys, and the documented classes
+  are public API and covered by semantic versioning. Diagram layout is not:
+  see the Versioning section of the README before changing the renderer.
 
 ## Bugs and ideas
 

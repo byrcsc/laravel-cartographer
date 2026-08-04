@@ -1,11 +1,15 @@
-# Cartographer
+# Laravel Cartographer
 
 Generate a Mermaid entity relationship diagram of your Laravel application
 from its Eloquent models and database schema.
 
-One artisan command produces a Markdown file that renders directly on GitHub
-and GitLab, so your ERD lives in the repo and schema changes show up in pull
-request diffs.
+Every app eventually needs one: onboarding a developer, planning a migration,
+working out what still points at a table. Drawn by hand, it is wrong within a
+month.
+
+One artisan command writes a Markdown file that GitHub and GitLab render on
+sight. Commit it, and each schema change shows up as a diff in the pull
+request that caused it.
 
 ```bash
 php artisan cartographer:erd
@@ -137,47 +141,45 @@ same order, so the committed ERD only changes when your schema or models do.
 
 ```php
 return [
-
-    // Directories scanned for models. Globs are supported, so modular and
-    // DDD layouts work: 'src/Domain/*/Models'.
+    // Directories scanned for models. Globs are supported,
+    // so modular layouts work: 'src/Domain/*/Models'.
     'paths' => [
         app_path('Models'),
     ],
 
     // Model classes to leave out of every diagram.
-    'exclude_models' => [
-        // App\Models\Telemetry::class,
-    ],
+    'exclude_models' => [],
 
-    // Connection to introspect. null uses your default connection.
+    // Connection to introspect. Null uses your default connection.
     'connection' => null,
 
-    // Default output location, relative to the project root.
+    // Output location, relative to the project root.
     'output' => 'docs/erd.md',
 
-    // Default renderer format: markdown | mmd.
+    // Renderer format: markdown | mmd.
     'format' => 'markdown',
 
     'columns' => [
-        // all | keys | none
+        // Column detail per entity: all | keys | none.
         'mode' => 'all',
 
-        // Columns to hide per model.
-        'exclude' => [
-            // App\Models\User::class => ['remember_token'],
-        ],
+        // Columns to hide, keyed by model class.
+        'exclude' => [],
     ],
 
     'relations' => [
         // Relation types to leave out: 'through', 'morph', ...
         'exclude' => [],
 
-        // When true, only methods with a declared Relation return type are
-        // inspected. Off by default so untyped codebases still work.
+        // Only inspect methods with a declared Relation return type.
         'strict_types_only' => false,
     ],
 ];
 ```
+
+The published `config/cartographer.php` documents every key inline. Defaults
+and validation rules are in the configuration reference under Documentation
+below.
 
 ### A note on how relations are found
 
@@ -212,6 +214,26 @@ Rendering Mermaid to PNG or SVG is not in the package today. GitHub, GitLab,
 and `mmdc` already render the output; a built-in exporter may be considered
 later if there is real demand.
 
+## Documentation
+
+- [Introduction](https://docs.rcsc.dev/laravel-cartographer/v1/introduction)
+- [Installation and setup](https://docs.rcsc.dev/laravel-cartographer/v1/installation)
+- [Quick start](https://docs.rcsc.dev/laravel-cartographer/v1/quick-start)
+- [How a diagram is built](https://docs.rcsc.dev/laravel-cartographer/v1/how-it-works)
+- [Model discovery](https://docs.rcsc.dev/laravel-cartographer/v1/model-discovery)
+- [Relationship detection](https://docs.rcsc.dev/laravel-cartographer/v1/relationship-detection)
+- [Schema introspection](https://docs.rcsc.dev/laravel-cartographer/v1/schema-introspection)
+- [Scoping a diagram](https://docs.rcsc.dev/laravel-cartographer/v1/scoping)
+- [Diagrams per subsystem](https://docs.rcsc.dev/laravel-cartographer/v1/focused-diagrams)
+- [Keeping the diagram current](https://docs.rcsc.dev/laravel-cartographer/v1/keeping-it-current)
+- [Continuous integration](https://docs.rcsc.dev/laravel-cartographer/v1/continuous-integration)
+- [Configuration](https://docs.rcsc.dev/laravel-cartographer/v1/configuration)
+- [Console commands](https://docs.rcsc.dev/laravel-cartographer/v1/console-commands)
+- [Diagram syntax](https://docs.rcsc.dev/laravel-cartographer/v1/diagram-syntax)
+- [PHP API](https://docs.rcsc.dev/laravel-cartographer/v1/php-api)
+- [Testing](https://docs.rcsc.dev/laravel-cartographer/v1/testing)
+- [Troubleshooting](https://docs.rcsc.dev/laravel-cartographer/v1/troubleshooting)
+
 ## Versioning
 
 The package follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
@@ -220,6 +242,17 @@ The package follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - Only a new major version, like `2.0.0`, can break your code.
 - If the README or the documentation describes it, it is safe to build on.
   If they don't, treat it as internal and expect it to change.
+
+Concretely, that covers the `cartographer:erd` command and its options, the
+config file keys and their defaults, and the classes on the PHP API reference
+page.
+
+One deliberate exception: the exact layout of the generated diagram is not
+covered. Cardinality notation, edge labels, and column ordering may be refined
+in a minor release, which will show up as a diff in your committed ERD the next
+time you regenerate it. Determinism is guaranteed, so a given schema always
+produces the same file on a given version, but the rendering itself is free to
+improve. Anything that moves lines gets a changelog entry.
 
 Bug fixes go into the newest version only. To get a fix, upgrade to it.
 

@@ -10,12 +10,19 @@
         "documentation"
     ],
     "homepage": "https://github.com/byrcsc/laravel-cartographer",
+    "support": {
+        "issues": "https://github.com/byrcsc/laravel-cartographer/issues",
+        "forum": "https://github.com/byrcsc/laravel-cartographer/discussions",
+        "docs": "https://docs.rcsc.dev/laravel-cartographer/v1/introduction",
+        "security": "https://github.com/byrcsc/laravel-cartographer/security/policy",
+        "source": "https://github.com/byrcsc/laravel-cartographer"
+    },
     "license": "MIT",
     "authors": [
         {
             "name": "Ryan Catapang",
-            "email": "developer@cloverly.tech",
-            "role": "Developer"
+            "email": "ryan@ryancatapang.com",
+            "role": "Full-Stack Engineer"
         }
     ],
     "require": {

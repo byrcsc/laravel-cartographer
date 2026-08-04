@@ -7,11 +7,30 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-08-04
+
 ### Added
 
-- Package scaffold: service provider, publishable config, and a
-  `cartographer:erd` command that registers and runs.
+- `cartographer:erd` command that writes a Mermaid entity relationship diagram
+  as Markdown or a raw `.mmd` file, with `--models`, `--depth`, `--columns`,
+  `--exclude-relations`, `--format`, `--output`, `--stdout`, and `--connection`.
+- Model discovery across configured paths, including glob patterns for modular
+  and DDD layouts.
+- Relationship detection through Eloquent itself, covering `belongsTo`,
+  `hasOne`, `hasMany`, `belongsToMany`, the `morph*` relations, and the
+  `through` relations, with an optional `strict_types_only` mode.
+- Schema introspection over Laravel's native schema builder, with normalized
+  column types across MySQL, PostgreSQL, and SQLite.
+- Graph assembly with seed models, depth limiting, and relation type
+  exclusions, plus deterministic ordering so committed diagrams only change
+  when the schema or models do.
+- Atomic file writing, so an interrupted run never leaves a truncated diagram.
+- Publishable config: model paths, model and column exclusions, connection,
+  output path, format, and column mode.
+- Workbench demo app with the fixture schema used by the test suite.
 - Quality tooling: Pest, PHPStan at max with no baseline, and Pint, wired to
   `composer test`, `composer analyse`, and `composer format`.
 - CI across PHP 8.2/8.3/8.4, Laravel 11/12, and SQLite, MySQL, PostgreSQL.
-- Workbench demo app with the fixture schema used by the rest of the suite.
+
+[Unreleased]: https://github.com/byrcsc/laravel-cartographer/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/byrcsc/laravel-cartographer/releases/tag/v1.0.0
