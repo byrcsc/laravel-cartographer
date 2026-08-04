@@ -11,6 +11,7 @@ use Workbench\App\Models\BaseModel;
 use Workbench\App\Models\Category;
 use Workbench\App\Models\Comment;
 use Workbench\App\Models\Document;
+use Workbench\App\Models\Ghost;
 use Workbench\App\Models\Post;
 use Workbench\App\Models\Tag;
 use Workbench\App\Models\Telemetry;
@@ -30,6 +31,7 @@ it('discovers only concrete eloquent models in deterministic order', function ()
             Category::class,
             Comment::class,
             Document::class,
+            Ghost::class,
             Post::class,
             Tag::class,
             Telemetry::class,

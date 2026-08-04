@@ -5,6 +5,11 @@ declare(strict_types=1);
 use Byrcsc\Cartographer\CartographerServiceProvider;
 use Byrcsc\Cartographer\Commands\ErdCommand;
 use Byrcsc\Cartographer\DatabaseSchema;
+use Byrcsc\Cartographer\Graph;
+use Byrcsc\Cartographer\GraphAssembler;
+use Byrcsc\Cartographer\GraphAssemblyException;
+use Byrcsc\Cartographer\GraphEdge;
+use Byrcsc\Cartographer\GraphEntity;
 use Byrcsc\Cartographer\ModelDiscovery;
 use Byrcsc\Cartographer\Relationship;
 use Byrcsc\Cartographer\RelationshipDetector;
@@ -25,6 +30,11 @@ dataset('public surface', [
     CartographerServiceProvider::class,
     ErdCommand::class,
     DatabaseSchema::class,
+    Graph::class,
+    GraphAssembler::class,
+    GraphAssemblyException::class,
+    GraphEdge::class,
+    GraphEntity::class,
     ModelDiscovery::class,
     Relationship::class,
     RelationshipDetector::class,
