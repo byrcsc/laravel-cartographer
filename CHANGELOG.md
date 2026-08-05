@@ -7,6 +7,8 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-08-05
+
 ### Added
 
 - Laravel 13 support.
@@ -43,5 +45,6 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   `composer test`, `composer analyse`, and `composer format`.
 - CI across PHP 8.2/8.3/8.4, Laravel 11/12, and SQLite, MySQL, PostgreSQL.
 
-[Unreleased]: https://github.com/byrcsc/laravel-cartographer/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/byrcsc/laravel-cartographer/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/byrcsc/laravel-cartographer/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/byrcsc/laravel-cartographer/releases/tag/v1.0.0
