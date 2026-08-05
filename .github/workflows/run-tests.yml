@@ -95,7 +95,11 @@ jobs:
       - name: List installed dependencies
         run: composer show -D
 
+      # Only the stable resolution says anything about what users install.
+      # prefer-lowest deliberately pins the constraint floor, which is old by
+      # design and reports advisories no consumer of this package would hit.
       - name: Audit dependencies for known advisories
+        if: matrix.stability == 'prefer-stable'
         run: composer audit --no-interaction
 
       - name: Execute tests
