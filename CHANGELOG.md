@@ -7,6 +7,17 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Laravel 13 support.
+- Dependency testing against both the lowest and stable supported versions.
+
+### Removed
+
+- **Laravel 11 support.** Laravel 11 no longer receives security patches, and
+  no 11.x release carries the fixes for the advisories against it.
+- **PHP 8.2 support.** The minimum is now PHP 8.3.
+
 ## [1.0.0] - 2026-08-04
 
 ### Added

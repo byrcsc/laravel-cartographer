@@ -1,11 +1,25 @@
 # Laravel Cartographer
 
-Generate a Mermaid entity relationship diagram of your Laravel application
-from its Eloquent models and database schema.
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/byrcsc/laravel-cartographer.svg?style=flat-square)](https://packagist.org/packages/byrcsc/laravel-cartographer)
+[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/byrcsc/laravel-cartographer/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/byrcsc/laravel-cartographer/actions?query=workflow%3Arun-tests+branch%3Amain)
+[![GitHub PHPStan Action Status](https://img.shields.io/github/actions/workflow/status/byrcsc/laravel-cartographer/phpstan.yml?branch=main&label=phpstan&style=flat-square)](https://github.com/byrcsc/laravel-cartographer/actions?query=workflow%3APHPStan+branch%3Amain)
+[![Total Downloads](https://img.shields.io/packagist/dt/byrcsc/laravel-cartographer.svg?style=flat-square)](https://packagist.org/packages/byrcsc/laravel-cartographer)
 
-Every app eventually needs one: onboarding a developer, planning a migration,
-working out what still points at a table. Drawn by hand, it is wrong within a
-month.
+Generate a Mermaid entity relationship diagram of your Laravel application
+from its Eloquent models and database schema. Every app eventually needs one:
+onboarding a developer, planning a migration, working out what still points at
+a table. Drawn by hand, it is wrong within a month.
+
+The package provides the diagram generator. Your application keeps ownership
+of its models, its schema, and where the output file lives. Cartographer never
+reads your data.
+
+| Laravel | Tested PHP versions |
+|---|---|
+| 12.x | 8.3, 8.4 |
+| 13.x | 8.3, 8.4 |
+
+Tested on MySQL, PostgreSQL, and SQLite.
 
 One artisan command writes a Markdown file that GitHub and GitLab render on
 sight. Commit it, and each schema change shows up as a diff in the pull
@@ -83,6 +97,20 @@ erDiagram
     }
 ```
 
+## Installation
+
+Install as a dev dependency:
+
+```bash
+composer require --dev byrcsc/laravel-cartographer
+```
+
+Publish the config file if you want to change the defaults:
+
+```bash
+php artisan vendor:publish --tag=cartographer-config
+```
+
 ## How it works
 
 Cartographer never reads your data. It builds the diagram from two sources:
@@ -99,21 +127,7 @@ Cartographer never reads your data. It builds the diagram from two sources:
 Because the schema is read from the database, it stays correct on apps with
 squashed migrations, raw SQL migrations, and long migration histories.
 
-## Installation
-
-Install as a dev dependency:
-
-```bash
-composer require --dev byrcsc/laravel-cartographer
-```
-
-Publish the config file if you want to change the defaults:
-
-```bash
-php artisan vendor:publish --tag=cartographer-config
-```
-
-## Usage
+## Quick start
 
 Generate the full ERD to `docs/erd.md`:
 
@@ -189,31 +203,6 @@ Building a relation object does not run a query. If your models have
 zero-argument methods with side effects, either exclude those models or turn
 on `strict_types_only` and type your relation methods.
 
-## Compatibility
-
-| Package | PHP | Laravel | Databases |
-| --- | --- | --- | --- |
-| 1.x | 8.2, 8.3, 8.4 | 11, 12 | MySQL, PostgreSQL, SQLite |
-
-## Out of scope
-
-Things this package will not do, so you can decide quickly whether it fits:
-
-- **Parse migration files.** Migrations are history, not a schema. The
-  database structure is the single source of truth.
-- **Read table data.** No query ever runs against your rows. Introspection
-  reads structure only.
-- **Support Laravel 10 or older.** Those versions need doctrine/dbal for
-  introspection, which is a permanent second code path for end-of-life
-  framework versions.
-- **Support ORMs other than Eloquent.**
-- **Add routes, pages, or anything browser-facing to your app.** Cartographer
-  is an artisan command that writes files.
-
-Rendering Mermaid to PNG or SVG is not in the package today. GitHub, GitLab,
-and `mmdc` already render the output; a built-in exporter may be considered
-later if there is real demand.
-
 ## Documentation
 
 - [Introduction](https://docs.rcsc.dev/laravel-cartographer/v1/introduction)
@@ -233,6 +222,25 @@ later if there is real demand.
 - [PHP API](https://docs.rcsc.dev/laravel-cartographer/v1/php-api)
 - [Testing](https://docs.rcsc.dev/laravel-cartographer/v1/testing)
 - [Troubleshooting](https://docs.rcsc.dev/laravel-cartographer/v1/troubleshooting)
+
+## Out of scope
+
+Things this package will not do, so you can decide quickly whether it fits:
+
+- **Parse migration files.** Migrations are history, not a schema. The
+  database structure is the single source of truth.
+- **Read table data.** No query ever runs against your rows. Introspection
+  reads structure only.
+- **Support Laravel 11 or older.** Laravel 11 no longer receives security
+  patches. Laravel 10 and older also need doctrine/dbal for introspection,
+  which is a permanent second code path for end-of-life framework versions.
+- **Support ORMs other than Eloquent.**
+- **Add routes, pages, or anything browser-facing to your app.** Cartographer
+  is an artisan command that writes files.
+
+Rendering Mermaid to PNG or SVG is not in the package today. GitHub, GitLab,
+and `mmdc` already render the output; a built-in exporter may be considered
+later if there is real demand.
 
 ## Versioning
 
@@ -275,4 +283,4 @@ Everything gets read.
 
 ## License
 
-The MIT License (MIT). See [LICENSE.md](LICENSE.md).
+MIT. See [LICENSE.md](LICENSE.md). Changelog in [CHANGELOG.md](CHANGELOG.md).
