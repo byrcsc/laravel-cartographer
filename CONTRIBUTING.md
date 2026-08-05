@@ -4,7 +4,7 @@ Thanks for taking the time. This is a small package, so the process is short.
 
 ## Setup
 
-You need PHP 8.2 or newer and Composer.
+You need PHP 8.3 or newer and Composer.
 
 ```bash
 git clone https://github.com/byrcsc/laravel-cartographer
@@ -44,7 +44,7 @@ workbench app. Reach for the existing fixture schema before adding tables of
 your own; if your case genuinely is not covered, extend the fixture so every
 later test inherits it.
 
-CI runs the suite across PHP 8.2, 8.3 and 8.4, Laravel 11 and 12, and SQLite,
+CI runs the suite across PHP 8.3 and 8.4, Laravel 12 and 13, and SQLite,
 MySQL and PostgreSQL. Anything touching schema introspection should be assumed
 driver specific until it has passed on all three.
 
