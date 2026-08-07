@@ -196,9 +196,26 @@ it('fails invalid enum values with the valid names', function (string $option, s
     expect($exitCode)->toBe(Command::FAILURE)
         ->and(Artisan::output())->toContain($message);
 })->with([
-    'column mode' => ['--columns', 'everything', 'all, keys, none'],
-    'format' => ['--format', 'svg', 'markdown, mmd'],
+    'column mode' => ['--columns', 'everything', 'Column mode must be one of: all, keys, none.'],
+    'format' => ['--format', 'svg', 'Format must be one of: markdown, mmd.'],
 ]);
+
+it('fails an empty option value naming the option', function (): void {
+    $exitCode = Artisan::call('cartographer:erd', ['--output' => ' ']);
+
+    expect($exitCode)->toBe(Command::FAILURE)
+        ->and(Artisan::output())->toContain('Option [--output] must be a non-empty string.');
+});
+
+it('validates the whole configuration before doing any work', function (): void {
+    config()->set('cartographer.limits.max_edges', 'many');
+
+    $exitCode = Artisan::call('cartographer:erd', ['--stdout' => true]);
+
+    expect($exitCode)->toBe(Command::FAILURE)
+        ->and(Artisan::output())->toContain('[cartographer.limits.max_edges] must be null or a positive integer.')
+        ->and(Artisan::output())->not->toContain('erDiagram');
+});
 
 it('fails a negative depth with the valid range', function (): void {
     $exitCode = Artisan::call('cartographer:erd', ['--depth' => '-1']);

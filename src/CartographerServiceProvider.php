@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byrcsc\Cartographer;
 
+use Byrcsc\Cartographer\Commands\CheckCommand;
 use Byrcsc\Cartographer\Commands\ErdCommand;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\DatabaseManager;
@@ -33,6 +34,7 @@ final class CartographerServiceProvider extends ServiceProvider
             ], 'cartographer-config');
 
             $this->commands([
+                CheckCommand::class,
                 ErdCommand::class,
             ]);
         }

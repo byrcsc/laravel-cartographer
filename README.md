@@ -151,6 +151,41 @@ Everything is included by default. Use the options to limit it:
 Output is deterministic: tables, columns, and edges are always emitted in the
 same order, so the committed ERD only changes when your schema or models do.
 
+## Keeping it honest in CI
+
+A committed diagram is only useful while it is true. `cartographer:check`
+regenerates everything your config declares, compares it byte for byte against
+the files on disk, and fails when any of them has drifted:
+
+```bash
+php artisan cartographer:check
+```
+
+It exits 0 when every file matches, and 1 listing each stale or missing file
+with a short diff and the command that fixes it. It writes nothing, so it is
+safe on a read-only checkout. A file that was never generated counts as stale,
+not as an error.
+
+Because it runs the same pipeline as `cartographer:erd`, the two cannot
+disagree: a schema change, a model change, or a config change all show up the
+same way.
+
+The diagram is built from your database structure, so the check needs a
+migrated database in the same way your test suite does — the step goes after
+whatever your workflow already does to get one:
+
+```yaml
+      - name: Migrate
+        run: php artisan migrate --force
+
+      - name: Check the ERD is current
+        run: php artisan cartographer:check
+```
+
+| Option | Purpose |
+| --- | --- |
+| `--connection=` | Which database connection to introspect |
+
 ## Hosted renderer limits
 
 GitHub, GitLab, and the Mermaid live editor cap how much they will draw:
@@ -286,7 +321,8 @@ The package follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - If the README or the documentation describes it, it is safe to build on.
   If they don't, treat it as internal and expect it to change.
 
-Concretely, that covers the `cartographer:erd` command and its options, the
+Concretely, that covers the `cartographer:erd` and `cartographer:check`
+commands and their options, the
 config file keys and their defaults, and the classes on the PHP API reference
 page.
 

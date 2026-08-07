@@ -9,6 +9,10 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `cartographer:check`, a CI command that regenerates every declared diagram
+  and exits 1 when a committed file has drifted, listing each stale or missing
+  file with a short diff. It writes nothing, so it is safe on a read-only
+  checkout.
 - Warning when a generated diagram crosses the limits hosted Mermaid renderers
   enforce, configurable under `limits.max_text_size` and `limits.max_edges`.
   The diagram is never trimmed to fit, and the warning does not change the
