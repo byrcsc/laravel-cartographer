@@ -21,10 +21,22 @@ final readonly class GenerationSettings
     public const string DEFAULT_COLUMN_MODE = 'all';
 
     /** @var list<string> */
-    public const array FORMATS = ['markdown', 'mmd'];
+    public const array FORMATS = ['markdown', 'mmd', 'svg', 'png'];
+
+    /**
+     * Formats that leave the text world: rendered by mermaid-cli, and compared
+     * by cartographer:check through the source beside them rather than the
+     * bytes, which are not stable across renderer versions.
+     *
+     * @var list<string>
+     */
+    public const array IMAGE_FORMATS = ['svg', 'png'];
 
     /** @var list<string> */
     public const array COLUMN_MODES = ['all', 'keys', 'none'];
+
+    /** Resolved once, and only for a run that actually renders an image. */
+    private ?ThemePreset $preset;
 
     /**
      * @param  list<string>  $paths
@@ -35,6 +47,7 @@ final readonly class GenerationSettings
      * @param  list<string>  $seeds
      * @param  list<string>  $only
      * @param  list<string>  $except
+     * @param  array<string, ThemePreset>  $themes
      */
     public function __construct(
         public array $paths,
@@ -55,13 +68,25 @@ final readonly class GenerationSettings
         public ?string $group = null,
         public bool $singleTarget = false,
         public bool $outputOverridden = false,
+        public ?string $mermaidCli = null,
+        public array $themes = [],
+        public string $theme = ThemeResolver::DEFAULT_THEME,
+        public ?string $font = null,
     ) {
+        // Only a run that renders images reads a theme, so only that run is
+        // failed by a name it cannot resolve. A text run ignores both, which is
+        // what keeps a scripted --theme portable across formats.
+        $this->preset = in_array($format, self::IMAGE_FORMATS, true)
+            ? (new ThemeResolver)->resolve($themes, $theme, $font)
+            : null;
+
         self::assertOneOf($format, self::FORMATS, 'Format');
         self::assertOneOf($columnMode, self::COLUMN_MODES, 'Column mode');
 
         if ($depth !== null && $depth < 0) {
             throw new InvalidArgumentException('Depth must be zero or a positive integer.');
         }
+
     }
 
     /**
@@ -87,6 +112,10 @@ final readonly class GenerationSettings
                 self::nullablePositiveInt($config, 'limits.max_edges', RendererLimits::DEFAULT_MAX_EDGES),
             ),
             groups: self::groups($config),
+            mermaidCli: self::nullableString($config, 'export.mermaid_cli'),
+            themes: self::themes($config),
+            theme: self::string($config, 'export.theme', ThemeResolver::DEFAULT_THEME),
+            font: self::nullableString($config, 'export.font'),
         );
     }
 
@@ -115,6 +144,10 @@ final readonly class GenerationSettings
             group: $overrides->group ?? $this->group,
             singleTarget: $overrides->narrowsToOneDiagram(),
             outputOverridden: $overrides->output !== null,
+            mermaidCli: $this->mermaidCli,
+            themes: $this->themes,
+            theme: $overrides->theme ?? $this->theme,
+            font: $overrides->font ?? $this->font,
         );
     }
 
@@ -153,7 +186,7 @@ final readonly class GenerationSettings
             return [$this->groupTarget($group)];
         }
 
-        $main = new DiagramTarget($this->output, $this->only === [] ? null : $this->only);
+        $main = new DiagramTarget($this->outputName($this->output), $this->only === [] ? null : $this->only);
 
         if ($this->singleTarget) {
             return [$main];
@@ -188,12 +221,69 @@ final readonly class GenerationSettings
 
     private static function extensionFor(string $format): string
     {
-        return $format === 'mmd' ? 'mmd' : 'md';
+        return match ($format) {
+            'markdown' => 'md',
+            default => $format,
+        };
+    }
+
+    /**
+     * The renderer configuration an export is drawn with. Empty for text
+     * formats, which carry no theme at all.
+     *
+     * @return array{theme: string, themeVariables: array<string, string>}|array{}
+     */
+    public function mermaidConfig(): array
+    {
+        return $this->preset?->mermaidConfig() ?? [];
+    }
+
+    /** Null for a text format, which carries no theme. */
+    public function themePreset(): ?ThemePreset
+    {
+        return $this->preset;
+    }
+
+    public function rendersImages(): bool
+    {
+        return in_array($this->format, self::IMAGE_FORMATS, true);
+    }
+
+    /**
+     * The source file written beside an exported image, so cartographer:check
+     * has the Mermaid text to compare against.
+     */
+    public function sourcePathFor(string $output): ?string
+    {
+        return $this->rendersImages() ? $output.'.mmd' : null;
+    }
+
+    /**
+     * An svg or png run writes to the matching extension whatever the
+     * configured output says, so that --format=svg on the default docs/erd.md
+     * cannot leave image bytes in a Markdown file.
+     */
+    private function outputName(string $output): string
+    {
+        if (! $this->rendersImages()) {
+            return $output;
+        }
+
+        $extension = pathinfo($output, PATHINFO_EXTENSION);
+
+        if ($extension === $this->format) {
+            return $output;
+        }
+
+        $directory = dirname($output);
+        $prefix = $directory === '' || $directory === '.' ? '' : $directory.'/';
+
+        return $prefix.pathinfo($output, PATHINFO_FILENAME).'.'.$this->format;
     }
 
     private function groupTarget(DiagramGroup $group): DiagramTarget
     {
-        return new DiagramTarget($this->groupOutput($group), $group->models, $group->name);
+        return new DiagramTarget($this->outputName($this->groupOutput($group)), $group->models, $group->name);
     }
 
     /**
@@ -421,6 +511,60 @@ final readonly class GenerationSettings
         }
 
         return $groups;
+    }
+
+    /**
+     * A user preset is a themeVariables map plus an optional font name, and
+     * may reuse a built-in name to replace it.
+     *
+     * @param  array<array-key, mixed>  $config
+     * @return array<string, ThemePreset>
+     */
+    private static function themes(array $config): array
+    {
+        $value = self::value($config, 'themes', []);
+
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('[cartographer.themes] must be an array keyed by theme name.');
+        }
+
+        $themes = [];
+
+        foreach ($value as $name => $definition) {
+            if (! is_string($name) || trim($name) === '') {
+                throw new InvalidArgumentException('[cartographer.themes] must be keyed by non-empty theme names.');
+            }
+
+            $name = trim($name);
+
+            if (! is_array($definition) || ! isset($definition['themeVariables']) || ! is_array($definition['themeVariables'])) {
+                throw new InvalidArgumentException("[cartographer.themes.{$name}.themeVariables] must be an array of Mermaid theme variables.");
+            }
+
+            $variables = [];
+
+            foreach ($definition['themeVariables'] as $variable => $setting) {
+                if (! is_string($variable) || trim($variable) === '' || ! is_string($setting)) {
+                    throw new InvalidArgumentException("[cartographer.themes.{$name}.themeVariables] must map variable names to strings.");
+                }
+
+                $variables[trim($variable)] = $setting;
+            }
+
+            $font = $definition['font'] ?? ThemeResolver::DEFAULT_FONT;
+
+            if (! is_string($font) || ! array_key_exists($font, ThemeResolver::FONTS)) {
+                throw new InvalidArgumentException(sprintf(
+                    '[cartographer.themes.%s.font] must be one of: %s.',
+                    $name,
+                    implode(', ', array_keys(ThemeResolver::FONTS)),
+                ));
+            }
+
+            $themes[$name] = new ThemePreset($name, $variables, $font);
+        }
+
+        return $themes;
     }
 
     /** @param array<array-key, mixed> $config */

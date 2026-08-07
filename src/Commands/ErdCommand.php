@@ -23,7 +23,9 @@ final class ErdCommand extends Command
         {--group= : Render only the named configured group}
         {--only= : Comma-separated models to scope the diagram to}
         {--except= : Comma-separated models to leave out of the diagram}
-        {--format= : Output format: markdown or mmd}
+        {--format= : Output format: markdown, mmd, svg or png}
+        {--theme= : Visual preset for an svg or png export}
+        {--font= : Font stack for an svg or png export: mono, sans or default}
         {--output= : Where the file is written}
         {--stdout : Print to stdout instead of writing a file}
         {--connection= : Which database connection to introspect}';
@@ -53,7 +55,18 @@ final class ErdCommand extends Command
                 except: $this->csvOption('except'),
                 group: $this->stringOption('group'),
                 stdout: $stdout,
+                theme: $theme = $this->stringOption('theme'),
+                font: $font = $this->stringOption('font'),
             ));
+
+            if (! $stdout && ! $settings->rendersImages() && ($theme !== null || $font !== null)) {
+                // A no-op rather than an error, so the same scripted run works
+                // whatever format it is pointed at.
+                $this->components->info(
+                    'Themes and fonts apply to svg and png exports only. Text output stays theme-neutral so '
+                    .'GitHub and GitLab can theme it themselves.',
+                );
+            }
             // Under --stdout the diagram is the stream, so nothing else may
             // enter it.
             $warn = $stdout ? null : function (string $message): void {
@@ -63,7 +76,7 @@ final class ErdCommand extends Command
 
             if ($stdout) {
                 foreach ($diagrams as $diagram) {
-                    $this->output->write($diagram->contents);
+                    $this->output->write($diagram->artifact());
                 }
 
                 return self::SUCCESS;
@@ -74,7 +87,12 @@ final class ErdCommand extends Command
                     $this->components->warn($warning);
                 }
 
-                $this->writer->write($diagram->path, $diagram->contents);
+                $this->writer->write($diagram->path, $diagram->artifact());
+
+                if ($diagram->sourcePath !== null) {
+                    $this->writer->write($diagram->sourcePath, $diagram->mermaid);
+                }
+
                 $this->components->info(sprintf(
                     'Generated %d entities and %d edges%s. Written to [%s].',
                     $diagram->entityCount,

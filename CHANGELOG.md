@@ -9,6 +9,17 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Export themes and font stacks: a `light` default and a `dracula` preset,
+  the `mono`, `sans` and `default` font stacks, and your own named presets
+  under `themes`. Selected with `--theme` and `--font` or the `export.theme`
+  and `export.font` config keys. Themes apply to `svg` and `png` only, so
+  committed Markdown stays theme-neutral; passing them to a text format is a
+  no-op with a notice.
+- `svg` and `png` formats, rendered through a locally installed mermaid-cli.
+  The binary is found at `export.mermaid_cli`, in `node_modules/.bin/mmdc`, or
+  on PATH, and is never a dependency of this package. The Mermaid source is
+  written beside the image, and that is what `cartographer:check` compares, so
+  checking an exported diagram needs no renderer.
 - Named groups in config, each written to its own committed diagram beside
   the main one. A bare `cartographer:erd` regenerates every group, `--group`
   narrows to one, and `cartographer:check` covers them all. A relation that

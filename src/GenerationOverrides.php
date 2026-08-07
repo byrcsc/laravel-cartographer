@@ -28,6 +28,8 @@ final readonly class GenerationOverrides
         public ?array $except = null,
         public ?string $group = null,
         public bool $stdout = false,
+        public ?string $theme = null,
+        public ?string $font = null,
     ) {}
 
     /**

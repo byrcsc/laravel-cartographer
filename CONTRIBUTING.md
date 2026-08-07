@@ -21,6 +21,13 @@ composer build
 That creates a SQLite database and migrates the fixture schema. See
 [workbench/README.md](workbench/README.md) for what lives in it and why.
 
+The SVG and PNG export tests need mermaid-cli. It is optional: without it
+those tests skip and the rest of the suite runs unchanged.
+
+```bash
+npm i -D @mermaid-js/mermaid-cli
+```
+
 ## The three checks
 
 A pull request needs all three green. CI runs the same commands.

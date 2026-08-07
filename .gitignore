@@ -11,5 +11,7 @@ phpstan.neon
 phpunit.xml
 vendor
 node_modules
+package.json
+package-lock.json
 workbench/database/*.sqlite
 .DS_Store

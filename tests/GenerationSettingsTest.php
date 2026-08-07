@@ -97,7 +97,7 @@ it('rejects invalid configuration by name', function (array $config, string $mes
         ->toThrow(InvalidArgumentException::class, $message);
 })->with([
     'output' => [['output' => '  '], '[cartographer.output] must be a non-empty string.'],
-    'format' => [['format' => 'svg'], 'Format must be one of: markdown, mmd.'],
+    'format' => [['format' => 'gif'], 'Format must be one of: markdown, mmd, svg, png.'],
     'column mode' => [['columns' => ['mode' => 'everything']], 'Column mode must be one of: all, keys, none.'],
     'connection' => [['connection' => 5], '[cartographer.connection] must be null or a non-empty string.'],
     'paths' => [['paths' => 'app/Models'], '[cartographer.paths] must be an array of strings.'],
@@ -107,6 +107,65 @@ it('rejects invalid configuration by name', function (array $config, string $mes
     'column excludes' => [['columns' => ['exclude' => ['NotAModel' => []]]], '[cartographer.columns.exclude] must map Eloquent model classes'],
     'column name' => [['columns' => ['exclude' => [User::class => ['']]]], '[cartographer.columns.exclude] must contain only non-empty column names.'],
     'limit' => [['limits' => ['max_edges' => 0]], '[cartographer.limits.max_edges] must be null or a positive integer.'],
+]);
+
+it('reads a user theme preset and the export defaults', function (): void {
+    $settings = GenerationSettings::fromArray([
+        'themes' => ['midnight' => ['themeVariables' => [' background ' => '#11131a'], 'font' => 'sans']],
+        'export' => ['theme' => 'midnight', 'font' => 'mono'],
+    ]);
+
+    expect($settings->themes['midnight']->themeVariables)->toBe(['background' => '#11131a'])
+        ->and($settings->themes['midnight']->font)->toBe('sans')
+        ->and($settings->theme)->toBe('midnight')
+        ->and($settings->font)->toBe('mono')
+        ->and($settings->themePreset())->toBeNull();
+});
+
+it('resolves the preset once for an image format', function (): void {
+    $settings = GenerationSettings::fromArray([
+        'format' => 'svg',
+        'themes' => ['midnight' => ['themeVariables' => ['background' => '#11131a'], 'font' => 'sans']],
+        'export' => ['theme' => 'midnight', 'font' => 'mono'],
+    ]);
+
+    expect($settings->themePreset())->not->toBeNull()
+        ->and($settings->themePreset()?->font)->toBe('mono')
+        ->and($settings->themePreset())->toBe($settings->themePreset());
+});
+
+it('ignores an unresolvable theme on a text format', function (): void {
+    $settings = GenerationSettings::fromArray(['export' => ['theme' => 'solarized', 'font' => 'comic']]);
+
+    expect($settings->themePreset())->toBeNull()
+        ->and($settings->mermaidConfig())->toBe([]);
+});
+
+it('defaults a user preset without a font to the mono stack', function (): void {
+    $settings = GenerationSettings::fromArray([
+        'themes' => ['midnight' => ['themeVariables' => ['background' => '#11131a']]],
+    ]);
+
+    expect($settings->themes['midnight']->font)->toBe('mono');
+});
+
+it('carries no renderer config for a text format', function (): void {
+    expect(GenerationSettings::fromArray(['export' => ['theme' => 'dracula']])->mermaidConfig())->toBe([])
+        ->and(GenerationSettings::fromArray(['format' => 'svg', 'export' => ['theme' => 'dracula']])->mermaidConfig())
+        ->toHaveKey('themeVariables');
+});
+
+it('rejects an invalid theme definition by name', function (array $config, string $message): void {
+    expect(fn () => GenerationSettings::fromArray($config))
+        ->toThrow(InvalidArgumentException::class, $message);
+})->with([
+    'not an array' => [['themes' => 'midnight'], '[cartographer.themes] must be an array keyed by theme name.'],
+    'blank name' => [['themes' => ['' => ['themeVariables' => []]]], '[cartographer.themes] must be keyed by non-empty theme names.'],
+    'no variables' => [['themes' => ['midnight' => ['font' => 'sans']]], '[cartographer.themes.midnight.themeVariables] must be an array of Mermaid theme variables.'],
+    'non string variable' => [['themes' => ['midnight' => ['themeVariables' => ['background' => 5]]]], '[cartographer.themes.midnight.themeVariables] must map variable names to strings.'],
+    'unknown font' => [['themes' => ['midnight' => ['themeVariables' => [], 'font' => 'comic']]], '[cartographer.themes.midnight.font] must be one of: mono, sans, default.'],
+    'unknown theme' => [['format' => 'svg', 'export' => ['theme' => 'solarized']], 'Unknown theme [solarized]. Available themes: dracula, light.'],
+    'unknown export font' => [['format' => 'svg', 'export' => ['font' => 'comic']], 'Unknown font [comic]. Available fonts: mono, sans, default.'],
 ]);
 
 it('rejects a negative depth', function (): void {

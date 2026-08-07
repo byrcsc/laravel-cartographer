@@ -1,0 +1,17 @@
+{
+    "theme": "base",
+    "themeVariables": {
+        "background": "#ffffff",
+        "mainBkg": "#ffffff",
+        "primaryColor": "#ffffff",
+        "primaryBorderColor": "#d0d7de",
+        "primaryTextColor": "#1f2328",
+        "secondaryColor": "#f6f8fa",
+        "tertiaryColor": "#f6f8fa",
+        "lineColor": "#57606a",
+        "textColor": "#1f2328",
+        "attributeBackgroundColorOdd": "#ffffff",
+        "attributeBackgroundColorEven": "#f6f8fa",
+        "fontFamily": "Inter, 'Segoe UI', system-ui, sans-serif"
+    }
+}

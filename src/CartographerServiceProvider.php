@@ -16,6 +16,8 @@ final class CartographerServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/cartographer.php', 'cartographer');
 
+        $this->app->bind(DiagramExporter::class, MermaidCliExporter::class);
+
         $this->app->singleton(SchemaReader::class, function (): SchemaReader {
             $connection = $this->app->make(Repository::class)->get('cartographer.connection');
 
