@@ -44,6 +44,23 @@ it('matches the raw mmd snapshot', function (): void {
         ->and($output)->toContain('users ||--o{ comments : "postComments (through)"');
 });
 
+it('renders the same source it wraps, without the markdown fence', function (): void {
+    $renderer = new MermaidRenderer;
+    $graph = renderFixtureGraph();
+    $diagram = $renderer->diagram($graph, 'all');
+
+    expect($diagram)->toStartWith("erDiagram\n")
+        ->and($diagram)->not->toContain('```')
+        ->and($renderer->wrap($diagram, 'mmd'))->toBe($diagram)
+        ->and($renderer->wrap($diagram, 'markdown'))->toBe($renderer->render($graph, 'all', 'markdown'))
+        ->and($renderer->wrap($diagram, 'markdown'))->toContain("```mermaid\n{$diagram}```");
+});
+
+it('rejects an unknown wrap format', function (): void {
+    expect(fn () => (new MermaidRenderer)->wrap('erDiagram', 'svg'))
+        ->toThrow(InvalidArgumentException::class, 'markdown, mmd');
+});
+
 it('matches a scoped graph snapshot', function (): void {
     $output = (new MermaidRenderer)->render(renderFixtureGraph(['Post'], 1));
 

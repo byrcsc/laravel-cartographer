@@ -15,6 +15,7 @@ use Byrcsc\Cartographer\MermaidRenderer;
 use Byrcsc\Cartographer\ModelDiscovery;
 use Byrcsc\Cartographer\Relationship;
 use Byrcsc\Cartographer\RelationshipDetector;
+use Byrcsc\Cartographer\RendererLimits;
 use Byrcsc\Cartographer\SchemaColumn;
 use Byrcsc\Cartographer\SchemaForeignKey;
 use Byrcsc\Cartographer\SchemaIndex;
@@ -42,6 +43,7 @@ dataset('public surface', [
     ModelDiscovery::class,
     Relationship::class,
     RelationshipDetector::class,
+    RendererLimits::class,
     SchemaColumn::class,
     SchemaForeignKey::class,
     SchemaIndex::class,
@@ -63,6 +65,8 @@ it('merges the package config', function (): void {
     expect(config('cartographer.output'))->toBe('docs/erd.md')
         ->and(config('cartographer.format'))->toBe('markdown')
         ->and(config('cartographer.columns.mode'))->toBe('all')
+        ->and(config('cartographer.limits.max_text_size'))->toBe(50000)
+        ->and(config('cartographer.limits.max_edges'))->toBe(500)
         ->and(config('cartographer.relations.strict_types_only'))->toBeFalse()
         ->and(config('cartographer.connection'))->toBeNull();
 });

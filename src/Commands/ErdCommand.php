@@ -9,6 +9,7 @@ use Byrcsc\Cartographer\GraphAssembler;
 use Byrcsc\Cartographer\MermaidRenderer;
 use Byrcsc\Cartographer\ModelDiscovery;
 use Byrcsc\Cartographer\RelationshipDetector;
+use Byrcsc\Cartographer\RendererLimits;
 use Byrcsc\Cartographer\SchemaReader;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +43,7 @@ final class ErdCommand extends Command
             $columns = $this->enum('columns', 'cartographer.columns.mode', 'all', ['all', 'keys', 'none']);
             $format = $this->enum('format', 'cartographer.format', 'markdown', ['markdown', 'mmd']);
             $depth = $this->depth();
+            $limits = $this->limits();
             $stdout = (bool) $this->option('stdout');
             $warn = $stdout ? null : function (string $message): void {
                 $this->components->warn($message);
@@ -71,12 +73,18 @@ final class ErdCommand extends Command
                 $depth,
                 $this->excludedRelations(),
             );
-            $rendered = (new MermaidRenderer($this->columnExcludes()))->render($graph, $columns, $format);
+            $renderer = new MermaidRenderer($this->columnExcludes());
+            $diagram = $renderer->diagram($graph, $columns);
+            $rendered = $renderer->wrap($diagram, $format);
 
             if ($stdout) {
                 $this->output->write($rendered);
 
                 return self::SUCCESS;
+            }
+
+            foreach ($limits->warnings($diagram, count($graph->edges)) as $warning) {
+                $this->components->warn($warning);
             }
 
             $path = $this->outputPath();
@@ -271,6 +279,33 @@ final class ErdCommand extends Command
         }
 
         return $excludes;
+    }
+
+    private function limits(): RendererLimits
+    {
+        return new RendererLimits(
+            $this->configNullablePositiveInt('cartographer.limits.max_text_size', RendererLimits::DEFAULT_MAX_TEXT_SIZE),
+            $this->configNullablePositiveInt('cartographer.limits.max_edges', RendererLimits::DEFAULT_MAX_EDGES),
+        );
+    }
+
+    /**
+     * A missing key falls back to the packaged default; an explicit null
+     * switches the check off.
+     */
+    private function configNullablePositiveInt(string $key, int $default): ?int
+    {
+        $value = config($key, $default);
+
+        if ($value === null) {
+            return null;
+        }
+
+        if (! is_int($value) || $value < 1) {
+            throw new InvalidArgumentException("[{$key}] must be null or a positive integer.");
+        }
+
+        return $value;
     }
 
     private function configBool(string $key): bool
