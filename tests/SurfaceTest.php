@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 use Byrcsc\Cartographer\AtomicFileWriter;
 use Byrcsc\Cartographer\CartographerServiceProvider;
+use Byrcsc\Cartographer\Commands\CheckCommand;
 use Byrcsc\Cartographer\Commands\ErdCommand;
 use Byrcsc\Cartographer\DatabaseSchema;
+use Byrcsc\Cartographer\DiagramGenerator;
+use Byrcsc\Cartographer\GeneratedDiagram;
+use Byrcsc\Cartographer\GenerationException;
+use Byrcsc\Cartographer\GenerationSettings;
 use Byrcsc\Cartographer\Graph;
 use Byrcsc\Cartographer\GraphAssembler;
 use Byrcsc\Cartographer\GraphAssemblyException;
@@ -32,8 +37,13 @@ use Byrcsc\Cartographer\TableSchema;
 dataset('public surface', [
     AtomicFileWriter::class,
     CartographerServiceProvider::class,
+    CheckCommand::class,
     ErdCommand::class,
     DatabaseSchema::class,
+    DiagramGenerator::class,
+    GeneratedDiagram::class,
+    GenerationException::class,
+    GenerationSettings::class,
     Graph::class,
     GraphAssembler::class,
     GraphAssemblyException::class,
