@@ -7,6 +7,13 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Warning when a generated diagram crosses the limits hosted Mermaid renderers
+  enforce, configurable under `limits.max_text_size` and `limits.max_edges`.
+  The diagram is never trimmed to fit, and the warning does not change the
+  exit code. Set either key to `null` to switch that check off.
+
 ## [1.1.0] - 2026-08-05
 
 ### Added

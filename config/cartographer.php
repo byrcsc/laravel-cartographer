@@ -87,6 +87,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Renderer Limits
+    |--------------------------------------------------------------------------
+    |
+    | Hosted Mermaid renderers refuse to draw diagrams past these limits. The
+    | generated file is never changed to fit them; the command only warns when
+    | a diagram crosses one. Set a limit to null to switch that check off, for
+    | self-hosted renderers configured with raised limits.
+    |
+    */
+
+    'limits' => [
+
+        'max_text_size' => 50000,
+
+        'max_edges' => 500,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Relations
     |--------------------------------------------------------------------------
     |

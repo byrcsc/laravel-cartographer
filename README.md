@@ -151,6 +151,34 @@ Everything is included by default. Use the options to limit it:
 Output is deterministic: tables, columns, and edges are always emitted in the
 same order, so the committed ERD only changes when your schema or models do.
 
+## Hosted renderer limits
+
+GitHub, GitLab, and the Mermaid live editor cap how much they will draw:
+50,000 characters of diagram source (`maxTextSize`) and 500 edges
+(`maxEdges`). Past either one they show "Maximum text size in diagram
+exceeded" instead of the diagram.
+
+Cartographer never trims the diagram to fit. The generated file is valid
+Mermaid at any size, and a renderer you control can be configured to draw it.
+What the command does is warn you when a generated diagram crosses a limit,
+so you find out on the run that caused it rather than in a pull request:
+
+```
+WARN  The diagram is 63,412 characters, over the 50,000 character limit
+      hosted Mermaid renderers enforce (maxTextSize). ...
+```
+
+The ways out, cheapest first:
+
+- `--columns=keys` keeps only PK, FK, and unique columns. `--columns=none`
+  drops the column blocks entirely and usually halves the source again.
+- `--models` with `--depth` renders one subsystem instead of the whole app.
+- `--exclude-relations=through,morph` drops the edge types that fan out most.
+
+If you render with your own Mermaid configuration and have raised its limits,
+set the matching key in `limits` to `null` to switch the check off. The
+warning never changes the exit code, so a run that trips it still succeeds.
+
 ## Configuration
 
 ```php
@@ -179,6 +207,13 @@ return [
 
         // Columns to hide, keyed by model class.
         'exclude' => [],
+    ],
+
+    // Hosted renderer limits. Crossing one only produces a warning; the
+    // diagram is never trimmed. Null switches a check off.
+    'limits' => [
+        'max_text_size' => 50000,
+        'max_edges' => 500,
     ],
 
     'relations' => [
