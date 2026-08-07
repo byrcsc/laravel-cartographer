@@ -50,8 +50,8 @@ final readonly class RendererLimits
                 .'GitHub and GitLab report "Maximum text size in diagram exceeded" instead of drawing it. '
                 .'The file itself is valid Mermaid and was written unchanged. '
                 .'Shrink it with --columns=keys or --columns=none, split it into groups under '
-                .'[cartographer.groups], or raise [cartographer.limits.max_text_size] if your renderer is '
-                .'configured for more.',
+                .'[cartographer.groups], render it yourself with --format=svg, or raise '
+                .'[cartographer.limits.max_text_size] if your renderer is configured for more.',
                 number_format($characters),
                 number_format($this->maxTextSize),
             );
@@ -62,9 +62,9 @@ final readonly class RendererLimits
                 'The diagram has %s relationship edges, over the %s edge limit hosted Mermaid renderers enforce (maxEdges). '
                 .'Renderers stop before drawing a diagram this dense. '
                 .'The file itself is valid Mermaid and was written unchanged. '
-                .'Split it into groups under [cartographer.groups], shrink it with --models and --depth or '
-                .'--exclude-relations, or raise [cartographer.limits.max_edges] if your renderer is '
-                .'configured for more.',
+                .'Split it into groups under [cartographer.groups], render it yourself with --format=svg, '
+                .'shrink it with --models and --depth or --exclude-relations, or raise '
+                .'[cartographer.limits.max_edges] if your renderer is configured for more.',
                 number_format($edgeCount),
                 number_format($this->maxEdges),
             );

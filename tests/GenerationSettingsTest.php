@@ -97,7 +97,7 @@ it('rejects invalid configuration by name', function (array $config, string $mes
         ->toThrow(InvalidArgumentException::class, $message);
 })->with([
     'output' => [['output' => '  '], '[cartographer.output] must be a non-empty string.'],
-    'format' => [['format' => 'svg'], 'Format must be one of: markdown, mmd.'],
+    'format' => [['format' => 'gif'], 'Format must be one of: markdown, mmd, svg, png.'],
     'column mode' => [['columns' => ['mode' => 'everything']], 'Column mode must be one of: all, keys, none.'],
     'connection' => [['connection' => 5], '[cartographer.connection] must be null or a non-empty string.'],
     'paths' => [['paths' => 'app/Models'], '[cartographer.paths] must be an array of strings.'],

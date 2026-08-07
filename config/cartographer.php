@@ -87,6 +87,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Export
+    |--------------------------------------------------------------------------
+    |
+    | The "svg" and "png" formats render through a locally installed
+    | mermaid-cli, which is never a dependency of this package. Null searches
+    | "node_modules/.bin/mmdc" in your project and then your PATH; set a path
+    | to point at a specific binary.
+    |
+    */
+
+    'export' => [
+
+        'mermaid_cli' => null,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Groups
     |--------------------------------------------------------------------------
     |

@@ -7,9 +7,11 @@ use Byrcsc\Cartographer\CartographerServiceProvider;
 use Byrcsc\Cartographer\Commands\CheckCommand;
 use Byrcsc\Cartographer\Commands\ErdCommand;
 use Byrcsc\Cartographer\DatabaseSchema;
+use Byrcsc\Cartographer\DiagramExporter;
 use Byrcsc\Cartographer\DiagramGenerator;
 use Byrcsc\Cartographer\DiagramGroup;
 use Byrcsc\Cartographer\DiagramTarget;
+use Byrcsc\Cartographer\ExportRequest;
 use Byrcsc\Cartographer\GeneratedDiagram;
 use Byrcsc\Cartographer\GenerationException;
 use Byrcsc\Cartographer\GenerationOverrides;
@@ -19,6 +21,8 @@ use Byrcsc\Cartographer\GraphAssembler;
 use Byrcsc\Cartographer\GraphAssemblyException;
 use Byrcsc\Cartographer\GraphEdge;
 use Byrcsc\Cartographer\GraphEntity;
+use Byrcsc\Cartographer\MermaidCliExporter;
+use Byrcsc\Cartographer\MermaidCliLocator;
 use Byrcsc\Cartographer\MermaidRenderer;
 use Byrcsc\Cartographer\ModelDiscovery;
 use Byrcsc\Cartographer\Relationship;
@@ -43,18 +47,22 @@ dataset('public surface', [
     CheckCommand::class,
     ErdCommand::class,
     DatabaseSchema::class,
+    DiagramExporter::class,
     DiagramGenerator::class,
     DiagramGroup::class,
     DiagramTarget::class,
     GeneratedDiagram::class,
     GenerationException::class,
     GenerationOverrides::class,
+    ExportRequest::class,
     GenerationSettings::class,
     Graph::class,
     GraphAssembler::class,
     GraphAssemblyException::class,
     GraphEdge::class,
     GraphEntity::class,
+    MermaidCliExporter::class,
+    MermaidCliLocator::class,
     MermaidRenderer::class,
     ModelDiscovery::class,
     Relationship::class,
@@ -70,8 +78,12 @@ dataset('public surface', [
 ]);
 
 it('exposes every public class', function (string $class): void {
-    expect(class_exists($class))->toBeTrue();
+    expect(class_exists($class) || interface_exists($class))->toBeTrue();
 })->with('public surface');
+
+it('resolves the export driver behind its interface', function (): void {
+    expect(app(DiagramExporter::class))->toBeInstanceOf(MermaidCliExporter::class);
+});
 
 it('registers the service provider', function (): void {
     expect(app()->getProviders(CartographerServiceProvider::class))->not->toBeEmpty();
@@ -82,6 +94,7 @@ it('merges the package config', function (): void {
         ->and(config('cartographer.format'))->toBe('markdown')
         ->and(config('cartographer.columns.mode'))->toBe('all')
         ->and(config('cartographer.groups'))->toBe([])
+        ->and(config('cartographer.export.mermaid_cli'))->toBeNull()
         ->and(config('cartographer.limits.max_text_size'))->toBe(50000)
         ->and(config('cartographer.limits.max_edges'))->toBe(500)
         ->and(config('cartographer.relations.strict_types_only'))->toBeFalse()

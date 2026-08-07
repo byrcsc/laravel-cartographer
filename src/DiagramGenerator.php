@@ -14,18 +14,29 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class DiagramGenerator
 {
-    public function __construct(private readonly SchemaReader $schemaReader) {}
+    public function __construct(
+        private readonly SchemaReader $schemaReader,
+        private readonly DiagramExporter $exporter,
+    ) {}
 
     /**
      * Every diagram the settings declare, in target order. Models are
      * discovered and the schema is read once, however many diagrams come out
      * of them.
      *
+     * With $render false an exported artifact is not produced, only the Mermaid
+     * source and the paths. That is what cartographer:check needs, and it means
+     * checking an exported diagram does not require mermaid-cli.
+     *
      * @param  (Closure(string): void)|null  $warn
      * @return non-empty-list<GeneratedDiagram>
      */
-    public function generate(GenerationSettings $settings, string $basePath, ?Closure $warn = null): array
-    {
+    public function generate(
+        GenerationSettings $settings,
+        string $basePath,
+        ?Closure $warn = null,
+        bool $render = true,
+    ): array {
         $targets = $settings->targets();
         $models = $this->models($settings, $warn);
         $schema = $this->schemaReader->read($settings->connection);
@@ -55,14 +66,35 @@ final class DiagramGenerator
             }
 
             $mermaid = $renderer->diagram($graph, $settings->columnMode);
+            $sourcePath = $settings->sourcePathFor($target->output);
+
+            if ($settings->rendersImages()) {
+                // The image is compared through the source beside it, so a
+                // check does not have to render anything.
+                $comparison = $mermaid;
+                $contents = $render ? $this->exporter->export($mermaid, new ExportRequest(
+                    format: $settings->format,
+                    basePath: $basePath,
+                    binary: $settings->mermaidCli,
+                )) : null;
+            } else {
+                $comparison = $contents = $renderer->wrap($mermaid, $settings->format);
+            }
+
             $diagrams[] = new GeneratedDiagram(
                 path: GenerationSettings::resolvePath($target->output, $basePath),
                 mermaid: $mermaid,
-                contents: $renderer->wrap($mermaid, $settings->format),
+                contents: $contents,
+                comparison: $comparison,
                 entityCount: count($graph->entities),
                 edgeCount: count($graph->edges),
-                warnings: $settings->limits->warnings($mermaid, count($graph->edges)),
+                // An export controls its own renderer, so the hosted limits do
+                // not apply to it and warning about them would be noise.
+                warnings: $settings->rendersImages()
+                    ? []
+                    : $settings->limits->warnings($mermaid, count($graph->edges)),
                 group: $target->group,
+                sourcePath: $sourcePath === null ? null : GenerationSettings::resolvePath($sourcePath, $basePath),
             );
         }
 

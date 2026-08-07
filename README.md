@@ -146,8 +146,8 @@ Everything is included by default. Use the options to limit it:
 | `--except=Telemetry` | none | Leave these models out of this run |
 | `--columns=all\|keys\|none` | `all` | Column detail per entity. `keys` shows only PK, FK, and unique columns |
 | `--exclude-relations=through,morph` | none | Relation types to leave out |
-| `--format=markdown\|mmd` | `markdown` | Markdown with a mermaid fence, or a raw `.mmd` file |
-| `--output=docs/erd.md` | from config | Where the file is written |
+| `--format=markdown\|mmd\|svg\|png` | `markdown` | Markdown with a mermaid fence, a raw `.mmd` file, or a rendered image |
+| `--output=docs/erd.md` | from config | Where the file is written. An `svg` or `png` run replaces the extension with the format |
 | `--stdout` | off | Print to stdout instead of writing a file |
 | `--connection=` | default connection | Which database connection to introspect |
 
@@ -216,6 +216,43 @@ php artisan cartographer:erd --except=Telemetry
 removes those models entirely, on top of whatever `exclude_models` already
 drops.
 
+## Rendering to SVG or PNG
+
+Text output is the default because it reviews well and every host draws it.
+When you need a picture instead, `--format=svg` and `--format=png` render one
+through a locally installed [mermaid-cli]:
+
+```bash
+npm i -D @mermaid-js/mermaid-cli
+php artisan cartographer:erd --format=svg
+```
+
+mermaid-cli is never a dependency of this package. Cartographer looks for it
+at `export.mermaid_cli`, then in your project's `node_modules/.bin/mmdc`, then
+on your PATH, and tells you how to install it if none of those has one.
+
+An export writes two files:
+
+```
+docs/erd.svg        the rendered diagram
+docs/erd.svg.mmd    the Mermaid source it came from
+```
+
+`--stdout` writes the rendered artifact and no source file, so it is for
+one-off piping rather than for something you commit.
+
+The source is written beside the image because that is what
+`cartographer:check` compares. mermaid-cli output is not byte-stable between
+its own versions, so checking the image itself would report drift every time
+someone upgraded it. Checking never runs mermaid-cli at all, so CI can verify
+an exported diagram without installing node.
+
+Because Cartographer supplies the renderer configuration here, the hosted
+size limits do not apply: an export succeeds on diagrams GitHub refuses to
+draw, and no size warning is printed for one.
+
+[mermaid-cli]: https://github.com/mermaid-js/mermaid-cli
+
 ## Keeping it honest in CI
 
 A committed diagram is only useful while it is true. `cartographer:check`
@@ -278,6 +315,7 @@ The ways out, cheapest first:
   drops the column blocks entirely and usually halves the source again.
 - Groups split the app into per-domain diagrams that each stay well inside
   the limit. See the section above.
+- `--format=svg` renders the diagram yourself, where the limits do not apply.
 - `--models` with `--depth` renders one subsystem instead of the whole app.
 - `--exclude-relations=through,morph` drops the edge types that fan out most.
 
@@ -313,6 +351,12 @@ return [
 
         // Columns to hide, keyed by model class.
         'exclude' => [],
+    ],
+
+    // Path to a mermaid-cli binary for the svg and png formats. Null searches
+    // node_modules/.bin/mmdc and then your PATH.
+    'export' => [
+        'mermaid_cli' => null,
     ],
 
     // Named subsets that each get their own diagram, written beside the main
@@ -385,10 +429,6 @@ Things this package will not do, so you can decide quickly whether it fits:
 - **Support ORMs other than Eloquent.**
 - **Add routes, pages, or anything browser-facing to your app.** Cartographer
   is an artisan command that writes files.
-
-Rendering Mermaid to PNG or SVG is not in the package today. GitHub, GitLab,
-and `mmdc` already render the output; a built-in exporter may be considered
-later if there is real demand.
 
 ## Versioning
 

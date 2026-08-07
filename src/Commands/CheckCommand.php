@@ -43,7 +43,7 @@ final class CheckCommand extends Command
             ));
             $diagrams = $this->generator->generate($settings, base_path(), function (string $message): void {
                 $this->components->warn($message);
-            });
+            }, render: false);
         } catch (InvalidArgumentException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());
 
@@ -55,21 +55,30 @@ final class CheckCommand extends Command
         // Every declared output is reported, so one run tells you everything
         // that needs regenerating rather than only the first thing.
         foreach ($diagrams as $diagram) {
-            if (! $this->files->isFile($diagram->path)) {
-                $this->components->error(sprintf('Missing: [%s].', $diagram->path));
+            // An exported image is compared through the source written beside
+            // it: mermaid-cli output is not byte-stable across its versions,
+            // so the bytes would report drift on every renderer upgrade.
+            $comparedPath = $diagram->comparedPath();
+
+            $missing = ! $this->files->isFile($diagram->path)
+                ? $diagram->path
+                : (! $this->files->isFile($comparedPath) ? $comparedPath : null);
+
+            if ($missing !== null) {
+                $this->components->error(sprintf('Missing: [%s].', $missing));
                 $stale++;
 
                 continue;
             }
 
-            $committed = $this->files->get($diagram->path);
+            $committed = $this->files->get($comparedPath);
 
-            if ($committed === $diagram->contents) {
+            if ($committed === $diagram->comparison) {
                 continue;
             }
 
             $this->components->error(sprintf('Stale: [%s].', $diagram->path));
-            $this->line((new UnifiedDiff)->render($committed, $diagram->contents));
+            $this->line((new UnifiedDiff)->render($committed, $diagram->comparison));
             $this->newLine();
             $stale++;
         }

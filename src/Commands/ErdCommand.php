@@ -23,7 +23,7 @@ final class ErdCommand extends Command
         {--group= : Render only the named configured group}
         {--only= : Comma-separated models to scope the diagram to}
         {--except= : Comma-separated models to leave out of the diagram}
-        {--format= : Output format: markdown or mmd}
+        {--format= : Output format: markdown, mmd, svg or png}
         {--output= : Where the file is written}
         {--stdout : Print to stdout instead of writing a file}
         {--connection= : Which database connection to introspect}';
@@ -63,7 +63,7 @@ final class ErdCommand extends Command
 
             if ($stdout) {
                 foreach ($diagrams as $diagram) {
-                    $this->output->write($diagram->contents);
+                    $this->output->write($diagram->artifact());
                 }
 
                 return self::SUCCESS;
@@ -74,7 +74,12 @@ final class ErdCommand extends Command
                     $this->components->warn($warning);
                 }
 
-                $this->writer->write($diagram->path, $diagram->contents);
+                $this->writer->write($diagram->path, $diagram->artifact());
+
+                if ($diagram->sourcePath !== null) {
+                    $this->writer->write($diagram->sourcePath, $diagram->mermaid);
+                }
+
                 $this->components->info(sprintf(
                     'Generated %d entities and %d edges%s. Written to [%s].',
                     $diagram->entityCount,

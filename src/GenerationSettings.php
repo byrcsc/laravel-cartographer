@@ -21,7 +21,16 @@ final readonly class GenerationSettings
     public const string DEFAULT_COLUMN_MODE = 'all';
 
     /** @var list<string> */
-    public const array FORMATS = ['markdown', 'mmd'];
+    public const array FORMATS = ['markdown', 'mmd', 'svg', 'png'];
+
+    /**
+     * Formats that leave the text world: rendered by mermaid-cli, and compared
+     * by cartographer:check through the source beside them rather than the
+     * bytes, which are not stable across renderer versions.
+     *
+     * @var list<string>
+     */
+    public const array IMAGE_FORMATS = ['svg', 'png'];
 
     /** @var list<string> */
     public const array COLUMN_MODES = ['all', 'keys', 'none'];
@@ -55,6 +64,7 @@ final readonly class GenerationSettings
         public ?string $group = null,
         public bool $singleTarget = false,
         public bool $outputOverridden = false,
+        public ?string $mermaidCli = null,
     ) {
         self::assertOneOf($format, self::FORMATS, 'Format');
         self::assertOneOf($columnMode, self::COLUMN_MODES, 'Column mode');
@@ -87,6 +97,7 @@ final readonly class GenerationSettings
                 self::nullablePositiveInt($config, 'limits.max_edges', RendererLimits::DEFAULT_MAX_EDGES),
             ),
             groups: self::groups($config),
+            mermaidCli: self::nullableString($config, 'export.mermaid_cli'),
         );
     }
 
@@ -115,6 +126,7 @@ final readonly class GenerationSettings
             group: $overrides->group ?? $this->group,
             singleTarget: $overrides->narrowsToOneDiagram(),
             outputOverridden: $overrides->output !== null,
+            mermaidCli: $this->mermaidCli,
         );
     }
 
@@ -153,7 +165,7 @@ final readonly class GenerationSettings
             return [$this->groupTarget($group)];
         }
 
-        $main = new DiagramTarget($this->output, $this->only === [] ? null : $this->only);
+        $main = new DiagramTarget($this->outputName($this->output), $this->only === [] ? null : $this->only);
 
         if ($this->singleTarget) {
             return [$main];
@@ -188,12 +200,52 @@ final readonly class GenerationSettings
 
     private static function extensionFor(string $format): string
     {
-        return $format === 'mmd' ? 'mmd' : 'md';
+        return match ($format) {
+            'markdown' => 'md',
+            default => $format,
+        };
+    }
+
+    public function rendersImages(): bool
+    {
+        return in_array($this->format, self::IMAGE_FORMATS, true);
+    }
+
+    /**
+     * The source file written beside an exported image, so cartographer:check
+     * has the Mermaid text to compare against.
+     */
+    public function sourcePathFor(string $output): ?string
+    {
+        return $this->rendersImages() ? $output.'.mmd' : null;
+    }
+
+    /**
+     * An svg or png run writes to the matching extension whatever the
+     * configured output says, so that --format=svg on the default docs/erd.md
+     * cannot leave image bytes in a Markdown file.
+     */
+    private function outputName(string $output): string
+    {
+        if (! $this->rendersImages()) {
+            return $output;
+        }
+
+        $extension = pathinfo($output, PATHINFO_EXTENSION);
+
+        if ($extension === $this->format) {
+            return $output;
+        }
+
+        $directory = dirname($output);
+        $prefix = $directory === '' || $directory === '.' ? '' : $directory.'/';
+
+        return $prefix.pathinfo($output, PATHINFO_FILENAME).'.'.$this->format;
     }
 
     private function groupTarget(DiagramGroup $group): DiagramTarget
     {
-        return new DiagramTarget($this->groupOutput($group), $group->models, $group->name);
+        return new DiagramTarget($this->outputName($this->groupOutput($group)), $group->models, $group->name);
     }
 
     /**

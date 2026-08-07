@@ -200,7 +200,7 @@ it('fails invalid enum values with the valid names', function (string $option, s
         ->and(Artisan::output())->toContain($message);
 })->with([
     'column mode' => ['--columns', 'everything', 'Column mode must be one of: all, keys, none.'],
-    'format' => ['--format', 'svg', 'Format must be one of: markdown, mmd.'],
+    'format' => ['--format', 'gif', 'Format must be one of: markdown, mmd, svg, png.'],
 ]);
 
 it('fails an empty option value naming the option', function (): void {
