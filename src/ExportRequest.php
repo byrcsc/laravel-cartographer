@@ -16,5 +16,6 @@ final readonly class ExportRequest
         public string $basePath,
         public ?string $binary = null,
         public array $mermaidConfig = [],
+        public ?string $backgroundColor = null,
     ) {}
 }

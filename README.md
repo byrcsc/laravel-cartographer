@@ -147,6 +147,8 @@ Everything is included by default. Use the options to limit it:
 | `--columns=all\|keys\|none` | `all` | Column detail per entity. `keys` shows only PK, FK, and unique columns |
 | `--exclude-relations=through,morph` | none | Relation types to leave out |
 | `--format=markdown\|mmd\|svg\|png` | `markdown` | Markdown with a mermaid fence, a raw `.mmd` file, or a rendered image |
+| `--theme=light\|dracula` | `light` | Visual preset for an `svg` or `png` export |
+| `--font=mono\|sans\|default` | the theme's own | Font stack for an `svg` or `png` export |
 | `--output=docs/erd.md` | from config | Where the file is written. An `svg` or `png` run replaces the extension with the format |
 | `--stdout` | off | Print to stdout instead of writing a file |
 | `--connection=` | default connection | Which database connection to introspect |
@@ -251,6 +253,47 @@ Because Cartographer supplies the renderer configuration here, the hosted
 size limits do not apply: an export succeeds on diagrams GitHub refuses to
 draw, and no size warning is printed for one.
 
+### Themes and fonts
+
+An export can be drawn in a preset. There are two built in: `light`, the
+default, and `dracula`.
+
+```bash
+php artisan cartographer:erd --format=svg --theme=dracula
+```
+
+`dracula` is the Dracula palette: `#282a36` behind the diagram, `#f8f8f2`
+text, `#44475a` entity boxes with `#bd93f9` borders, and `#ff79c6`
+relationship lines.
+
+Each preset carries a font stack, and `--font` swaps it: `mono` (JetBrains
+Mono, Fira Code, SF Mono, Consolas, monospace) is the default, `sans` is
+Inter, Segoe UI, system-ui, and `default` is Mermaid's own trebuchet stack.
+An SVG references the whole stack and the viewer falls through it; a PNG
+rasterizes with whatever fonts the rendering machine has, so the later
+entries in a stack are what actually shows up there.
+
+Define your own preset under `themes` and select it by name, exactly like a
+built-in. Reusing a built-in name replaces it:
+
+```php
+'themes' => [
+    'midnight' => [
+        'themeVariables' => [
+            'background' => '#11131a',
+            'textColor' => '#e6edf3',
+        ],
+        'font' => 'sans',
+    ],
+],
+```
+
+Themes never enter the Mermaid source. They are passed to the renderer at
+export time, so committed Markdown and `.mmd` output stays theme-neutral and
+GitHub keeps theming it to whatever the reader has chosen. Passing `--theme`
+or `--font` to a text format is a no-op with a notice, not an error, so a
+scripted run stays portable across formats.
+
 [mermaid-cli]: https://github.com/mermaid-js/mermaid-cli
 
 ## Keeping it honest in CI
@@ -354,10 +397,17 @@ return [
     ],
 
     // Path to a mermaid-cli binary for the svg and png formats. Null searches
-    // node_modules/.bin/mmdc and then your PATH.
+    // node_modules/.bin/mmdc and then your PATH. Theme and font apply to
+    // exports only.
     'export' => [
         'mermaid_cli' => null,
+        'theme' => 'light',
+        'font' => null,
     ],
+
+    // Your own export presets, selectable by name like the built-in
+    // 'light' and 'dracula'.
+    'themes' => [],
 
     // Named subsets that each get their own diagram, written beside the main
     // one: docs/erd.md gives docs/erd/billing.md. Add an 'output' key to a

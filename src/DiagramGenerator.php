@@ -76,6 +76,8 @@ final class DiagramGenerator
                     format: $settings->format,
                     basePath: $basePath,
                     binary: $settings->mermaidCli,
+                    mermaidConfig: $settings->mermaidConfig(),
+                    backgroundColor: $settings->themePreset()?->backgroundColor(),
                 )) : null;
             } else {
                 $comparison = $contents = $renderer->wrap($mermaid, $settings->format);

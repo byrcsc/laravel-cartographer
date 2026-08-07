@@ -35,6 +35,8 @@ use Byrcsc\Cartographer\SchemaReader;
 use Byrcsc\Cartographer\SchemaReadException;
 use Byrcsc\Cartographer\SchemaTypeNormalizer;
 use Byrcsc\Cartographer\TableSchema;
+use Byrcsc\Cartographer\ThemePreset;
+use Byrcsc\Cartographer\ThemeResolver;
 
 /**
  * The public surface of the package. Every class a consumer may reference by
@@ -75,6 +77,8 @@ dataset('public surface', [
     SchemaReadException::class,
     SchemaTypeNormalizer::class,
     TableSchema::class,
+    ThemePreset::class,
+    ThemeResolver::class,
 ]);
 
 it('exposes every public class', function (string $class): void {
@@ -95,6 +99,9 @@ it('merges the package config', function (): void {
         ->and(config('cartographer.columns.mode'))->toBe('all')
         ->and(config('cartographer.groups'))->toBe([])
         ->and(config('cartographer.export.mermaid_cli'))->toBeNull()
+        ->and(config('cartographer.export.theme'))->toBe('light')
+        ->and(config('cartographer.export.font'))->toBeNull()
+        ->and(config('cartographer.themes'))->toBe([])
         ->and(config('cartographer.limits.max_text_size'))->toBe(50000)
         ->and(config('cartographer.limits.max_edges'))->toBe(500)
         ->and(config('cartographer.relations.strict_types_only'))->toBeFalse()

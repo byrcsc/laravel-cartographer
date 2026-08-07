@@ -101,6 +101,35 @@ return [
 
         'mermaid_cli' => null,
 
+        // Visual preset for an export: light | dracula, or one of your own
+        // from the "themes" section below.
+        'theme' => 'light',
+
+        // Font stack: mono | sans | default. Null uses the theme's own.
+        'font' => null,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Themes
+    |--------------------------------------------------------------------------
+    |
+    | Your own export presets, selectable by name exactly like the built-in
+    | "light" and "dracula". Reusing a built-in name replaces it. Themes apply
+    | to svg and png only: Markdown and mmd output stays theme-neutral so
+    | hosted renderers can theme it themselves.
+    |
+    */
+
+    'themes' => [
+        // 'midnight' => [
+        //     'themeVariables' => [
+        //         'background' => '#11131a',
+        //         'textColor' => '#e6edf3',
+        //     ],
+        //     'font' => 'sans',
+        // ],
     ],
 
     /*

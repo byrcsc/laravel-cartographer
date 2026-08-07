@@ -37,7 +37,15 @@ final class MermaidCliExporter implements DiagramExporter
             $source = $this->write($workspace.DIRECTORY_SEPARATOR.'diagram.mmd', $mermaid);
             $config = $this->write($workspace.DIRECTORY_SEPARATOR.'config.json', $this->configuration($request));
             $target = $workspace.DIRECTORY_SEPARATOR.'diagram.'.$request->format;
-            $process = new Process([$binary, '--input', $source, '--output', $target, '--configFile', $config]);
+            $arguments = [$binary, '--input', $source, '--output', $target, '--configFile', $config];
+
+            if ($request->backgroundColor !== null) {
+                // Without this the canvas behind a dark theme rasterizes white.
+                $arguments[] = '--backgroundColor';
+                $arguments[] = $request->backgroundColor;
+            }
+
+            $process = new Process($arguments);
             $process->setTimeout(self::TIMEOUT_SECONDS);
 
             try {

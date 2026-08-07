@@ -1,0 +1,18 @@
+{
+    "theme": "base",
+    "themeVariables": {
+        "background": "#282a36",
+        "mainBkg": "#44475a",
+        "primaryColor": "#44475a",
+        "primaryBorderColor": "#bd93f9",
+        "primaryTextColor": "#f8f8f2",
+        "secondaryColor": "#6272a4",
+        "tertiaryColor": "#282a36",
+        "lineColor": "#ff79c6",
+        "textColor": "#f8f8f2",
+        "nodeBorder": "#bd93f9",
+        "attributeBackgroundColorOdd": "#44475a",
+        "attributeBackgroundColorEven": "#282a36",
+        "fontFamily": "'JetBrains Mono', 'Fira Code', 'SF Mono', Consolas, monospace"
+    }
+}

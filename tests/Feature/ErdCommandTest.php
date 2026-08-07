@@ -49,6 +49,8 @@ it('registers the complete erd command surface', function (): void {
             'only',
             'except',
             'format',
+            'theme',
+            'font',
             'output',
             'stdout',
             'connection',
