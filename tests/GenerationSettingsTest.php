@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Byrcsc\Cartographer\DiagramGroup;
+use Byrcsc\Cartographer\GenerationOverrides;
 use Byrcsc\Cartographer\GenerationSettings;
 use Byrcsc\Cartographer\RendererLimits;
+use Workbench\App\Models\Post;
 use Workbench\App\Models\User;
 
 it('falls back to the packaged defaults for every missing key', function (): void {
@@ -65,7 +68,7 @@ it('overrides only what a command line option supplies', function (): void {
         'format' => 'mmd',
         'columns' => ['mode' => 'keys'],
         'relations' => ['exclude' => ['morph']],
-    ])->with(format: 'markdown', seeds: ['Post'], depth: 1);
+    ])->with(new GenerationOverrides(format: 'markdown', seeds: ['Post'], depth: 1));
 
     expect($settings->format)->toBe('markdown')
         ->and($settings->columnMode)->toBe('keys')
@@ -77,12 +80,12 @@ it('overrides only what a command line option supplies', function (): void {
 it('resolves a relative output path against the project root', function (): void {
     $settings = GenerationSettings::fromArray(['output' => 'docs/erd.md']);
 
-    expect($settings->outputPath('/app'))->toBe('/app'.DIRECTORY_SEPARATOR.'docs/erd.md')
-        ->and($settings->outputPath('/app/'))->toBe('/app'.DIRECTORY_SEPARATOR.'docs/erd.md');
+    expect(GenerationSettings::resolvePath($settings->output, '/app'))->toBe('/app'.DIRECTORY_SEPARATOR.'docs/erd.md')
+        ->and(GenerationSettings::resolvePath($settings->output, '/app/'))->toBe('/app'.DIRECTORY_SEPARATOR.'docs/erd.md');
 });
 
 it('leaves an absolute output path alone', function (string $output): void {
-    expect(GenerationSettings::fromArray(['output' => $output])->outputPath('/app'))->toBe($output);
+    expect(GenerationSettings::resolvePath($output, '/app'))->toBe($output);
 })->with([
     'unix' => ['/var/docs/erd.md'],
     'windows drive' => ['C:\\docs\\erd.md'],
@@ -107,6 +110,98 @@ it('rejects invalid configuration by name', function (array $config, string $mes
 ]);
 
 it('rejects a negative depth', function (): void {
-    expect(fn () => GenerationSettings::fromArray([])->with(depth: -1))
+    expect(fn () => GenerationSettings::fromArray([])->with(new GenerationOverrides(depth: -1)))
         ->toThrow(InvalidArgumentException::class, 'Depth must be zero or a positive integer.');
 });
+
+it('renders the full diagram then every group in config order', function (): void {
+    $settings = GenerationSettings::fromArray([
+        'output' => 'docs/erd.md',
+        'groups' => ['content' => [Post::class], 'people' => [User::class]],
+    ]);
+    $targets = $settings->targets();
+
+    expect($targets)->toHaveCount(3)
+        ->and($targets[0]->output)->toBe('docs/erd.md')
+        ->and($targets[0]->scope)->toBeNull()
+        ->and($targets[0]->group)->toBeNull()
+        ->and($targets[1]->output)->toBe('docs/erd/content.md')
+        ->and($targets[1]->scope)->toBe([Post::class])
+        ->and($targets[1]->group)->toBe('content')
+        ->and($targets[2]->output)->toBe('docs/erd/people.md');
+});
+
+it('accepts the long group form with an output override', function (): void {
+    $settings = GenerationSettings::fromArray([
+        'groups' => ['content' => ['models' => [Post::class], 'output' => 'docs/content.md']],
+    ]);
+
+    expect($settings->groups['content'])->toBeInstanceOf(DiagramGroup::class)
+        ->and($settings->groups['content']->models)->toBe([Post::class])
+        ->and($settings->targets()[1]->output)->toBe('docs/content.md');
+});
+
+it('derives a group output from the main output', function (string $output, string $expected): void {
+    $settings = GenerationSettings::fromArray(['output' => $output]);
+
+    expect($settings->groupOutput(new DiagramGroup('content', [Post::class])))->toBe($expected);
+})->with([
+    'nested' => ['docs/erd.md', 'docs/erd/content.md'],
+    'raw mmd' => ['docs/schema.mmd', 'docs/schema/content.mmd'],
+    'project root' => ['erd.md', 'erd/content.md'],
+    'no extension' => ['docs/erd', 'docs/erd-content.md'],
+]);
+
+it('narrows to the named group only', function (): void {
+    $targets = GenerationSettings::fromArray([
+        'groups' => ['content' => [Post::class], 'people' => [User::class]],
+    ])->with(new GenerationOverrides(group: 'people'))->targets();
+
+    expect($targets)->toHaveCount(1)
+        ->and($targets[0]->group)->toBe('people');
+});
+
+it('fails an unknown group name listing what is configured', function (): void {
+    $settings = GenerationSettings::fromArray([
+        'groups' => ['content' => [Post::class]],
+    ])->with(new GenerationOverrides(group: 'billing'));
+
+    expect(fn () => $settings->targets())
+        ->toThrow(InvalidArgumentException::class, 'Unknown group [billing]. Configured groups: content.');
+});
+
+it('leaves group files alone on an ad-hoc run', function (GenerationOverrides $overrides): void {
+    $targets = GenerationSettings::fromArray([
+        'groups' => ['content' => [Post::class]],
+    ])->with($overrides)->targets();
+
+    expect($targets)->toHaveCount(1)
+        ->and($targets[0]->group)->toBeNull();
+})->with([
+    'only' => [new GenerationOverrides(only: ['Post'])],
+    'except' => [new GenerationOverrides(except: ['Post'])],
+    'seeds' => [new GenerationOverrides(seeds: ['Post'])],
+    'depth' => [new GenerationOverrides(depth: 1)],
+    'output' => [new GenerationOverrides(output: 'docs/other.md')],
+    'stdout' => [new GenerationOverrides(stdout: true)],
+]);
+
+it('scopes the main diagram to --only', function (): void {
+    $targets = GenerationSettings::fromArray([])
+        ->with(new GenerationOverrides(only: ['Post', 'Category']))
+        ->targets();
+
+    expect($targets[0]->scope)->toBe(['Post', 'Category']);
+});
+
+it('rejects an invalid group definition by name', function (array $config, string $message): void {
+    expect(fn () => GenerationSettings::fromArray($config))
+        ->toThrow(InvalidArgumentException::class, $message);
+})->with([
+    'not an array' => [['groups' => 'billing'], '[cartographer.groups] must be an array keyed by group name.'],
+    'blank name' => [['groups' => ['' => [Post::class]]], '[cartographer.groups] must be keyed by non-empty group names.'],
+    'scalar definition' => [['groups' => ['content' => Post::class]], '[cartographer.groups.content] must be a list of model classes'],
+    'empty models' => [['groups' => ['content' => []]], '[cartographer.groups.content.models] must list at least one model.'],
+    'not a model' => [['groups' => ['content' => ['NotAModel']]], '[cartographer.groups.content.models] must contain only Eloquent model class names.'],
+    'blank output' => [['groups' => ['content' => ['models' => [Post::class], 'output' => ' ']]], '[cartographer.groups.content.output] must be a non-empty string.'],
+]);

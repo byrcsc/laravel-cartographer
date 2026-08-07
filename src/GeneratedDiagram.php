@@ -18,5 +18,6 @@ final readonly class GeneratedDiagram
         public int $entityCount,
         public int $edgeCount,
         public array $warnings = [],
+        public ?string $group = null,
     ) {}
 }

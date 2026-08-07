@@ -20,6 +20,9 @@ final class GraphAssembler
      * @param  list<class-string<Model>>  $models
      * @param  list<string>  $seeds
      * @param  list<string>  $excludeRelations
+     * @param  list<string>|null  $scope  models the diagram is limited to; a
+     *                                    relation leaving the scope keeps its
+     *                                    edge and stubs the foreign entity
      */
     public function assemble(
         array $models,
@@ -27,6 +30,7 @@ final class GraphAssembler
         array $seeds = [],
         ?int $depth = null,
         array $excludeRelations = [],
+        ?array $scope = null,
     ): Graph {
         if ($depth !== null && $depth < 0) {
             throw new GraphAssemblyException('Graph depth cannot be negative.');
@@ -35,17 +39,46 @@ final class GraphAssembler
         [$entities, $tablesByModel] = $this->modelEntities($models, $schema);
         $edges = $this->edges($models, $tablesByModel, $excludeRelations);
         $selected = $this->selectedEntities($seeds, $depth, $models, $tablesByModel, $edges);
+        $inScope = $scope === null
+            ? null
+            : array_intersect_key($this->resolveScope($scope, $models, $tablesByModel), $selected);
 
         $scopedEdges = array_values(array_filter(
             $edges,
-            fn (GraphEdge $edge): bool => isset($selected[$edge->source], $selected[$edge->target]),
+            fn (GraphEdge $edge): bool => isset($selected[$edge->source], $selected[$edge->target])
+                && ($inScope === null || isset($inScope[$edge->source]) || isset($inScope[$edge->target])),
         ));
+
+        $boundary = [];
+
+        foreach ($scopedEdges as $edge) {
+            foreach ([$edge->source, $edge->target] as $name) {
+                if ($inScope !== null && ! isset($inScope[$name])) {
+                    $boundary[$name] = true;
+                }
+            }
+        }
 
         $scopedEntities = [];
 
         foreach ($selected as $name => $_selected) {
-            if (isset($entities[$name])) {
+            if (! isset($entities[$name])) {
+                continue;
+            }
+
+            if ($inScope === null || isset($inScope[$name])) {
                 $scopedEntities[$name] = $entities[$name];
+
+                continue;
+            }
+
+            if (isset($boundary[$name])) {
+                $scopedEntities[$name] = new GraphEntity(
+                    $entities[$name]->name,
+                    $entities[$name]->modelClass,
+                    $entities[$name]->schema,
+                    isStub: true,
+                );
             }
         }
 
@@ -266,12 +299,25 @@ final class GraphAssembler
     }
 
     /**
+     * Scope entries name models, by class or by basename, exactly like seeds.
+     *
+     * @param  list<string>  $scope
+     * @param  list<class-string<Model>>  $models
+     * @param  array<class-string<Model>, string>  $tablesByModel
+     * @return array<string, true>
+     */
+    private function resolveScope(array $scope, array $models, array $tablesByModel): array
+    {
+        return array_fill_keys($this->resolveSeeds($scope, $models, $tablesByModel, 'Scoped model'), true);
+    }
+
+    /**
      * @param  list<string>  $seeds
      * @param  list<class-string<Model>>  $models
      * @param  array<class-string<Model>, string>  $tablesByModel
      * @return list<string>
      */
-    private function resolveSeeds(array $seeds, array $models, array $tablesByModel): array
+    private function resolveSeeds(array $seeds, array $models, array $tablesByModel, string $noun = 'Seed model'): array
     {
         $resolved = [];
 
@@ -284,7 +330,7 @@ final class GraphAssembler
 
             if (count($matches) > 1) {
                 throw new GraphAssemblyException(
-                    "Seed model [{$seed}] is ambiguous. Use one of: ".implode(', ', $matches).'.',
+                    "{$noun} [{$seed}] is ambiguous. Use one of: ".implode(', ', $matches).'.',
                 );
             }
 
@@ -295,10 +341,10 @@ final class GraphAssembler
                 ));
 
                 if ($discovered !== []) {
-                    throw new GraphAssemblyException("Seed model [{$seed}] has no available database table.");
+                    throw new GraphAssemblyException("{$noun} [{$seed}] has no available database table.");
                 }
 
-                throw $this->unknownSeed($seed, $availableModels);
+                throw $this->unknownSeed($seed, $availableModels, $noun);
             }
 
             $resolved[] = $tablesByModel[$matches[0]];
@@ -308,14 +354,14 @@ final class GraphAssembler
     }
 
     /** @param list<class-string<Model>> $models */
-    private function unknownSeed(string $seed, array $models): GraphAssemblyException
+    private function unknownSeed(string $seed, array $models, string $noun): GraphAssemblyException
     {
         $names = array_map(class_basename(...), $models);
         usort($names, fn (string $left, string $right): int => levenshtein($seed, $left) <=> levenshtein($seed, $right));
         $suggestions = array_slice($names, 0, 3);
         $hint = $suggestions === [] ? '' : ' Did you mean: '.implode(', ', $suggestions).'?';
 
-        return new GraphAssemblyException("Seed model [{$seed}] was not found.{$hint}");
+        return new GraphAssemblyException("{$noun} [{$seed}] was not found.{$hint}");
     }
 
     private function warn(string $message): void

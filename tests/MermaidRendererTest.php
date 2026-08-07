@@ -61,6 +61,29 @@ it('rejects an unknown wrap format', function (): void {
         ->toThrow(InvalidArgumentException::class, 'markdown, mmd');
 });
 
+it('matches a group scoped graph snapshot with boundary stubs', function (): void {
+    $graph = (new GraphAssembler(new RelationshipDetector))->assemble(
+        (new ModelDiscovery([__DIR__.'/../workbench/app/Models']))->discover(),
+        app(SchemaReader::class)->read(),
+        scope: ['Post', 'Category'],
+    );
+    $output = (new MermaidRenderer)->render($graph, 'all', 'mmd');
+
+    expect($output)->toMatchSnapshot()
+        ->and($output)->toContain('posts }o--|| users : "author"')
+        ->and($output)->toContain("    users\n")
+        ->and($output)->not->toContain('    users {');
+});
+
+it('leaves a stub empty whatever the column mode', function (string $mode): void {
+    $graph = new Graph(
+        [new GraphEntity('users', null, new TableSchema('users', [new SchemaColumn('id', 'bigint', false)], [new SchemaIndex('users_pk', ['id'], true, true)], []), isStub: true)],
+        [],
+    );
+
+    expect((new MermaidRenderer)->diagram($graph, $mode))->toBe("erDiagram\n    users\n");
+})->with(['all', 'keys', 'none']);
+
 it('matches a scoped graph snapshot', function (): void {
     $output = (new MermaidRenderer)->render(renderFixtureGraph(['Post'], 1));
 

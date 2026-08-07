@@ -25,6 +25,15 @@ use Throwable;
 
 final class RelationshipDetector
 {
+    /**
+     * Detection instantiates the model and invokes its methods, so it is by far
+     * the most expensive step. A run that renders the same models into several
+     * diagrams pays for it once.
+     *
+     * @var array<class-string<Model>, list<Relationship>>
+     */
+    private array $detected = [];
+
     public function __construct(private readonly bool $strictTypesOnly = false) {}
 
     /**
@@ -32,6 +41,15 @@ final class RelationshipDetector
      * @return list<Relationship>
      */
     public function detect(string $modelClass): array
+    {
+        return $this->detected[$modelClass] ??= $this->relationships($modelClass);
+    }
+
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @return list<Relationship>
+     */
+    private function relationships(string $modelClass): array
     {
         $reflection = new ReflectionClass($modelClass);
         $methods = array_filter(

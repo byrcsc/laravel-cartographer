@@ -1,0 +1,49 @@
+erDiagram
+    categories }o--|| categories : "parent"
+    categories ||--o{ categories : "children"
+    categories ||--o{ posts : "posts"
+    comments }o--|| posts : "commentable (morph)"
+    posts }o--|| categories : "category"
+    posts ||--o{ comments : "commentable (morph)"
+    posts ||--o| comments : "commentable (morph)"
+    posts }o--o{ tags : "tags"
+    posts }o--o{ tags : "taggable (morph)"
+    posts }o--|| users : "author"
+    tags }o--o{ posts : "posts"
+    tags }o--o{ posts : "taggable (morph)"
+    users ||--o{ posts : "posts"
+
+    categories {
+        timestamp created_at "nullable"
+        bigint id PK
+        varchar name
+        bigint parent_id FK "nullable"
+        timestamp updated_at "nullable"
+    }
+    comments
+    post_tag {
+        varchar added_by "nullable"
+        timestamp created_at "nullable"
+        bigint id PK
+        bigint post_id FK, UK
+        integer sort_order
+        bigint tag_id FK, UK
+        timestamp updated_at "nullable"
+    }
+    posts {
+        bigint author_id FK
+        text body "nullable"
+        bigint category_id FK "nullable"
+        timestamp created_at "nullable"
+        bigint id PK
+        timestamp published_at "nullable"
+        varchar title
+        timestamp updated_at "nullable"
+    }
+    taggables {
+        bigint tag_id FK, UK
+        bigint taggable_id UK
+        varchar taggable_type UK
+    }
+    tags
+    users
