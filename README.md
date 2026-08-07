@@ -111,9 +111,9 @@ Publish the config file if you want to change the defaults:
 php artisan vendor:publish --tag=cartographer-config
 ```
 
-## How it works
+## What the diagram is built from
 
-Cartographer never reads your data. It builds the diagram from two sources:
+Cartographer never reads your data. It builds every diagram from two sources:
 
 - **Your models.** Relationship methods are resolved through Eloquent itself,
   so foreign keys, pivot tables, and polymorphic names come out exactly as
@@ -153,15 +153,28 @@ Everything is included by default. Use the options to limit it:
 | `--stdout` | off | Print to stdout instead of writing a file |
 | `--connection=` | default connection | Which database connection to introspect |
 
-Output is deterministic: tables, columns, and edges are always emitted in the
-same order, so the committed ERD only changes when your schema or models do.
+## What is included
+
+- One artisan command, `cartographer:erd`, that writes a Markdown file with a
+  mermaid fence, a raw `.mmd` file, or a rendered `svg` or `png`.
+- Model discovery across configured paths, with glob patterns so modular and
+  DDD layouts work.
+- Named groups in config, each written to its own committed diagram beside the
+  main one, with cross-group relations kept as edges to stub entities.
+- `--only`, `--except`, `--models`, and `--depth` for scoping a single run
+  without touching the committed files.
+- `cartographer:check`, a CI command that fails when a committed diagram no
+  longer matches your models and schema.
+- Image export through a locally installed mermaid-cli, with a `light` and a
+  `dracula` preset, three font stacks, and your own named presets.
+- A warning when a diagram crosses the size limits hosted Mermaid renderers
+  enforce, so you find out on the run that caused it.
 
 ## Splitting a big app into groups
 
 One diagram of a hundred tables is a wall, and past a certain size no hosted
-renderer will draw it at all. Groups are the structural answer: name the
-subsets your team actually talks about, and each one gets its own committed
-diagram.
+renderer will draw it at all. Name the subsets your team actually talks about,
+and each one gets its own committed diagram:
 
 ```php
 'groups' => [
@@ -171,24 +184,9 @@ diagram.
 ```
 
 A bare `php artisan cartographer:erd` now writes the full diagram plus one
-file per group, derived from the main output path:
-
-```
-docs/erd.md
-docs/erd/billing.md
-docs/erd/catalog.md
-```
-
-Give a group an `output` key to put its file somewhere else:
-
-```php
-'billing' => [
-    'models' => [App\Models\Invoice::class],
-    'output' => 'docs/finance/billing.md',
-],
-```
-
-`--group=billing` regenerates one group on its own, and
+file per group, derived from the main output path: `docs/erd.md` gives
+`docs/erd/billing.md` and `docs/erd/catalog.md`. Give a group an `output` key
+to place its file elsewhere. `--group=billing` regenerates one on its own, and
 `cartographer:check` covers every group alongside the full diagram.
 
 A relation that leaves a group keeps its edge, and the model on the far side
@@ -207,16 +205,17 @@ erDiagram
 ```
 
 For a one-off diagram that is not worth committing, `--only` and `--except`
-scope a single run without touching the group files:
+scope a single run without touching the group files. `--only` scopes the
+diagram the way a group does, stubs and all. `--except` removes those models
+entirely, on top of whatever `exclude_models` already drops.
 
 ```bash
 php artisan cartographer:erd --only=Order,Invoice --stdout
 php artisan cartographer:erd --except=Telemetry
 ```
 
-`--only` scopes the diagram the way a group does, stubs and all. `--except`
-removes those models entirely, on top of whatever `exclude_models` already
-drops.
+See [Diagrams per subsystem](https://docs.rcsc.dev/laravel-cartographer/v1/focused-diagrams)
+and [Scoping a diagram](https://docs.rcsc.dev/laravel-cartographer/v1/scoping).
 
 ## Rendering to SVG or PNG
 
@@ -226,98 +225,46 @@ through a locally installed [mermaid-cli]:
 
 ```bash
 npm i -D @mermaid-js/mermaid-cli
-php artisan cartographer:erd --format=svg
+php artisan cartographer:erd --format=svg --theme=dracula
 ```
 
 mermaid-cli is never a dependency of this package. Cartographer looks for it
 at `export.mermaid_cli`, then in your project's `node_modules/.bin/mmdc`, then
 on your PATH, and tells you how to install it if none of those has one.
 
-An export writes two files:
+An export writes the rendered `docs/erd.svg` and the Mermaid source it came
+from at `docs/erd.svg.mmd`. The source is written beside the image because
+that is what `cartographer:check` compares: mermaid-cli output is not
+byte-stable between its own versions, so checking the image itself would
+report drift every time someone upgraded it. Checking never runs mermaid-cli,
+so CI can verify an exported diagram without installing node.
 
-```
-docs/erd.svg        the rendered diagram
-docs/erd.svg.mmd    the Mermaid source it came from
-```
+Two presets are built in, `light` and `dracula`, and `--font` swaps a preset's
+font stack for `mono`, `sans`, or Mermaid's own `default`. Define your own
+under `themes` and select it by name exactly like a built-in. Themes never
+enter the Mermaid source: they are passed to the renderer at export time, so
+committed Markdown stays theme-neutral and GitHub keeps theming it to whatever
+the reader has chosen.
 
-`--stdout` writes the rendered artifact and no source file, so it is for
-one-off piping rather than for something you commit.
-
-The source is written beside the image because that is what
-`cartographer:check` compares. mermaid-cli output is not byte-stable between
-its own versions, so checking the image itself would report drift every time
-someone upgraded it. Checking never runs mermaid-cli at all, so CI can verify
-an exported diagram without installing node.
-
-Because Cartographer supplies the renderer configuration here, the hosted
-size limits do not apply: an export succeeds on diagrams GitHub refuses to
-draw, and no size warning is printed for one.
-
-### Themes and fonts
-
-An export can be drawn in a preset. There are two built in: `light`, the
-default, and `dracula`.
-
-```bash
-php artisan cartographer:erd --format=svg --theme=dracula
-```
-
-`dracula` is the Dracula palette: `#282a36` behind the diagram, `#f8f8f2`
-text, `#44475a` entity boxes with `#bd93f9` borders, and `#ff79c6`
-relationship lines.
-
-Each preset carries a font stack, and `--font` swaps it: `mono` (JetBrains
-Mono, Fira Code, SF Mono, Consolas, monospace) is the default, `sans` is
-Inter, Segoe UI, system-ui, and `default` is Mermaid's own trebuchet stack.
-An SVG references the whole stack and the viewer falls through it; a PNG
-rasterizes with whatever fonts the rendering machine has, so the later
-entries in a stack are what actually shows up there.
-
-Define your own preset under `themes` and select it by name, exactly like a
-built-in. Reusing a built-in name replaces it:
-
-```php
-'themes' => [
-    'midnight' => [
-        'themeVariables' => [
-            'background' => '#11131a',
-            'textColor' => '#e6edf3',
-        ],
-        'font' => 'sans',
-    ],
-],
-```
-
-Themes never enter the Mermaid source. They are passed to the renderer at
-export time, so committed Markdown and `.mmd` output stays theme-neutral and
-GitHub keeps theming it to whatever the reader has chosen. Passing `--theme`
-or `--font` to a text format is a no-op with a notice, not an error, so a
-scripted run stays portable across formats.
+See [Exporting images](https://docs.rcsc.dev/laravel-cartographer/v1/exporting-images)
+and [Themes and fonts](https://docs.rcsc.dev/laravel-cartographer/v1/themes-and-fonts).
 
 [mermaid-cli]: https://github.com/mermaid-js/mermaid-cli
 
 ## Keeping it honest in CI
 
 A committed diagram is only useful while it is true. `cartographer:check`
-regenerates everything your config declares, compares it byte for byte against
-the files on disk, and fails when any of them has drifted:
+regenerates everything your config declares, compares it against the files on
+disk, and exits 1 listing each stale or missing file with a short diff and the
+command that fixes it:
 
 ```bash
 php artisan cartographer:check
 ```
 
-It exits 0 when every file matches, and 1 listing each stale or missing file
-with a short diff and the command that fixes it. It writes nothing, so it is
-safe on a read-only checkout. A file that was never generated counts as stale,
-not as an error.
-
-Because it runs the same pipeline as `cartographer:erd`, the two cannot
-disagree: a schema change, a model change, or a config change all show up the
-same way.
-
-The diagram is built from your database structure, so the check needs a
-migrated database in the same way your test suite does — the step goes after
-whatever your workflow already does to get one:
+It writes nothing, so it is safe on a read-only checkout. The diagram is built
+from your database structure, so the check needs a migrated database in the
+same way your test suite does:
 
 ```yaml
       - name: Migrate
@@ -327,123 +274,62 @@ whatever your workflow already does to get one:
         run: php artisan cartographer:check
 ```
 
-| Option | Purpose |
-| --- | --- |
-| `--group=billing` | Check one configured group instead of everything |
-| `--connection=` | Which database connection to introspect |
-
+`--group=billing` checks one group and `--connection=` picks the connection.
 Use `--group` to split the check across CI jobs, never as the only check: a
 bare `cartographer:check` is what proves every committed file is current.
 
-## Hosted renderer limits
-
-GitHub, GitLab, and the Mermaid live editor cap how much they will draw:
-50,000 characters of diagram source (`maxTextSize`) and 500 edges
-(`maxEdges`). Past either one they show "Maximum text size in diagram
-exceeded" instead of the diagram.
-
-Cartographer never trims the diagram to fit. The generated file is valid
-Mermaid at any size, and a renderer you control can be configured to draw it.
-What the command does is warn you when a generated diagram crosses a limit,
-so you find out on the run that caused it rather than in a pull request:
-
-```
-WARN  The diagram is 63,412 characters, over the 50,000 character limit
-      hosted Mermaid renderers enforce (maxTextSize). ...
-```
-
-The ways out, cheapest first:
-
-- `--columns=keys` keeps only PK, FK, and unique columns. `--columns=none`
-  drops the column blocks entirely and usually halves the source again.
-- Groups split the app into per-domain diagrams that each stay well inside
-  the limit. See the section above.
-- `--format=svg` renders the diagram yourself, where the limits do not apply.
-- `--models` with `--depth` renders one subsystem instead of the whole app.
-- `--exclude-relations=through,morph` drops the edge types that fan out most.
-
-If you render with your own Mermaid configuration and have raised its limits,
-set the matching key in `limits` to `null` to switch the check off. The
-warning never changes the exit code, so a run that trips it still succeeds.
+See [Continuous integration](https://docs.rcsc.dev/laravel-cartographer/v1/continuous-integration).
 
 ## Configuration
 
-```php
-return [
-    // Directories scanned for models. Globs are supported,
-    // so modular layouts work: 'src/Domain/*/Models'.
-    'paths' => [
-        app_path('Models'),
-    ],
+The published `config/cartographer.php` documents every key inline.
 
-    // Model classes to leave out of every diagram.
-    'exclude_models' => [],
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `paths` | `app_path('Models')` | Directories scanned for models. Globs are supported |
+| `exclude_models` | `[]` | Model classes to leave out of every diagram |
+| `connection` | `null` | Connection to introspect. Null uses your default |
+| `output` | `docs/erd.md` | Output location, relative to the project root |
+| `format` | `markdown` | Renderer format: `markdown`, `mmd`, `svg`, or `png` |
+| `columns.mode` | `all` | Column detail per entity: `all`, `keys`, or `none` |
+| `columns.exclude` | `[]` | Columns to hide, keyed by model class |
+| `export.mermaid_cli` | `null` | Path to a mermaid-cli binary. Null searches `node_modules/.bin/mmdc`, then PATH |
+| `export.theme` | `light` | Preset for an image export |
+| `export.font` | `null` | Font stack for an image export. Null uses the theme's own |
+| `themes` | `[]` | Your own export presets, selectable by name |
+| `groups` | `[]` | Named subsets that each get their own diagram |
+| `limits.max_text_size` | `50000` | Warn past this many characters of source. Null switches the check off |
+| `limits.max_edges` | `500` | Warn past this many edges. Null switches the check off |
+| `relations.exclude` | `[]` | Relation types to leave out, such as `through` or `morph` |
+| `relations.strict_types_only` | `false` | Only inspect methods with a declared `Relation` return type |
 
-    // Connection to introspect. Null uses your default connection.
-    'connection' => null,
+Full defaults and validation rules are in the
+[configuration reference](https://docs.rcsc.dev/laravel-cartographer/v1/configuration).
 
-    // Output location, relative to the project root.
-    'output' => 'docs/erd.md',
+## Important behavior
 
-    // Renderer format: markdown | mmd.
-    'format' => 'markdown',
-
-    'columns' => [
-        // Column detail per entity: all | keys | none.
-        'mode' => 'all',
-
-        // Columns to hide, keyed by model class.
-        'exclude' => [],
-    ],
-
-    // Path to a mermaid-cli binary for the svg and png formats. Null searches
-    // node_modules/.bin/mmdc and then your PATH. Theme and font apply to
-    // exports only.
-    'export' => [
-        'mermaid_cli' => null,
-        'theme' => 'light',
-        'font' => null,
-    ],
-
-    // Your own export presets, selectable by name like the built-in
-    // 'light' and 'dracula'.
-    'themes' => [],
-
-    // Named subsets that each get their own diagram, written beside the main
-    // one: docs/erd.md gives docs/erd/billing.md. Add an 'output' key to a
-    // group to place its file elsewhere.
-    'groups' => [
-        // 'billing' => [App\Models\Invoice::class],
-    ],
-
-    // Hosted renderer limits. Crossing one only produces a warning; the
-    // diagram is never trimmed. Null switches a check off.
-    'limits' => [
-        'max_text_size' => 50000,
-        'max_edges' => 500,
-    ],
-
-    'relations' => [
-        // Relation types to leave out: 'through', 'morph', ...
-        'exclude' => [],
-
-        // Only inspect methods with a declared Relation return type.
-        'strict_types_only' => false,
-    ],
-];
-```
-
-The published `config/cartographer.php` documents every key inline. Defaults
-and validation rules are in the configuration reference under Documentation
-below.
-
-### A note on how relations are found
-
-Cartographer instantiates each model and invokes its public zero-argument
-methods inside a guard, keeping only the ones that return a `Relation`.
-Building a relation object does not run a query. If your models have
-zero-argument methods with side effects, either exclude those models or turn
-on `strict_types_only` and type your relation methods.
+- **Output is deterministic.** Tables, columns, and edges are always emitted
+  in the same order, so the committed ERD only changes when your schema or
+  models do.
+- **Relations are found by invoking model methods.** Cartographer instantiates
+  each model and calls its public zero-argument methods inside a guard,
+  keeping the ones that return a `Relation`. Building a relation object does
+  not run a query. If your models have zero-argument methods with side
+  effects, either exclude those models or turn on `strict_types_only` and type
+  your relation methods.
+- **A diagram is never trimmed to fit.** GitHub, GitLab, and the Mermaid live
+  editor cap what they will draw at 50,000 characters of source and 500 edges.
+  Past either one, the command warns and still writes the full file. The
+  warning never changes the exit code. `--columns=keys`, groups, and
+  `--format=svg` are the ways out, cheapest first.
+- **Themes apply to images only.** Passing `--theme` or `--font` to a text
+  format is a no-op with a notice, not an error, so a scripted run stays
+  portable across formats.
+- **An export is checked through its source**, never its bytes, and the size
+  limits do not apply to one: you supply the renderer configuration, so an
+  export succeeds on diagrams GitHub refuses to draw.
+- **`--stdout` writes the diagram and nothing else.** Warnings are suppressed
+  so the stream stays pipeable, and an image export writes no source file.
 
 ## Documentation
 
@@ -456,6 +342,9 @@ on `strict_types_only` and type your relation methods.
 - [Schema introspection](https://docs.rcsc.dev/laravel-cartographer/v1/schema-introspection)
 - [Scoping a diagram](https://docs.rcsc.dev/laravel-cartographer/v1/scoping)
 - [Diagrams per subsystem](https://docs.rcsc.dev/laravel-cartographer/v1/focused-diagrams)
+- [Exporting images](https://docs.rcsc.dev/laravel-cartographer/v1/exporting-images)
+- [Themes and fonts](https://docs.rcsc.dev/laravel-cartographer/v1/themes-and-fonts)
+- [Renderer limits](https://docs.rcsc.dev/laravel-cartographer/v1/renderer-limits)
 - [Keeping the diagram current](https://docs.rcsc.dev/laravel-cartographer/v1/keeping-it-current)
 - [Continuous integration](https://docs.rcsc.dev/laravel-cartographer/v1/continuous-integration)
 - [Configuration](https://docs.rcsc.dev/laravel-cartographer/v1/configuration)
@@ -464,6 +353,27 @@ on `strict_types_only` and type your relation methods.
 - [PHP API](https://docs.rcsc.dev/laravel-cartographer/v1/php-api)
 - [Testing](https://docs.rcsc.dev/laravel-cartographer/v1/testing)
 - [Troubleshooting](https://docs.rcsc.dev/laravel-cartographer/v1/troubleshooting)
+
+## Development
+
+The local checks mirror CI:
+
+```bash
+composer install
+composer test
+composer analyse
+vendor/bin/pint --test
+```
+
+PHPStan runs at `max` with no baseline. Tests use SQLite locally and run
+against MySQL and PostgreSQL in CI. `tests/SurfaceTest.php` pins the public
+class list, and the snapshots under `tests/.pest/` pin the rendered diagram
+output. A failure in either is asking whether you meant to change what users
+see. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+`workbench/` is a bootable demo application with a schema that exercises every
+relation type the detector supports. `composer build` sets it up and
+`composer serve` runs it.
 
 ## Out of scope
 
@@ -477,6 +387,8 @@ Things this package will not do, so you can decide quickly whether it fits:
   patches. Laravel 10 and older also need doctrine/dbal for introspection,
   which is a permanent second code path for end-of-life framework versions.
 - **Support ORMs other than Eloquent.**
+- **Ship a renderer.** Image export shells out to a mermaid-cli you install.
+  The package will not vendor node, a browser, or a Mermaid build.
 - **Add routes, pages, or anything browser-facing to your app.** Cartographer
   is an artisan command that writes files.
 
@@ -488,11 +400,6 @@ The package follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - Only a new major version, like `2.0.0`, can break your code.
 - If the README or the documentation describes it, it is safe to build on.
   If they don't, treat it as internal and expect it to change.
-
-Concretely, that covers the `cartographer:erd` and `cartographer:check`
-commands and their options, the
-config file keys and their defaults, and the classes on the PHP API reference
-page.
 
 One deliberate exception: the exact layout of the generated diagram is not
 covered. Cardinality notation, edge labels, and column ordering may be refined

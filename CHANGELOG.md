@@ -7,6 +7,8 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-08-07
+
 ### Added
 
 - Export themes and font stacks: a `light` default and a `dracula` preset,
@@ -35,11 +37,6 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   enforce, configurable under `limits.max_text_size` and `limits.max_edges`.
   The diagram is never trimmed to fit, and the warning does not change the
   exit code. Set either key to `null` to switch that check off.
-
-## [1.1.0] - 2026-08-05
-
-### Added
-
 - Laravel 13 support.
 - Dependency testing against both the lowest and stable supported versions.
 
@@ -74,6 +71,6 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   `composer test`, `composer analyse`, and `composer format`.
 - CI across PHP 8.2/8.3/8.4, Laravel 11/12, and SQLite, MySQL, PostgreSQL.
 
-[Unreleased]: https://github.com/byrcsc/laravel-cartographer/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/byrcsc/laravel-cartographer/compare/v1.0.0...v1.1.0
+[Unreleased]: https://github.com/byrcsc/laravel-cartographer/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/byrcsc/laravel-cartographer/compare/v1.0.0...v1.2.0
 [1.0.0]: https://github.com/byrcsc/laravel-cartographer/releases/tag/v1.0.0
