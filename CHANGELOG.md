@@ -9,6 +9,13 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Named groups in config, each written to its own committed diagram beside
+  the main one. A bare `cartographer:erd` regenerates every group, `--group`
+  narrows to one, and `cartographer:check` covers them all. A relation that
+  leaves a group keeps its edge, with the foreign entity drawn as an empty
+  box.
+- `--only` and `--except` on `cartographer:erd`, for scoping a single run
+  without touching the committed group files.
 - `cartographer:check`, a CI command that regenerates every declared diagram
   and exits 1 when a committed file has drifted, listing each stale or missing
   file with a short diff. It writes nothing, so it is safe on a read-only

@@ -141,6 +141,9 @@ Everything is included by default. Use the options to limit it:
 | --- | --- | --- |
 | `--models=Order,Invoice` | all models | Seed models to focus on |
 | `--depth=2` | unlimited | How many relationship hops to follow from the seeds |
+| `--group=billing` | all groups | Render only one configured group |
+| `--only=Order,Invoice` | all models | Scope this run to these models |
+| `--except=Telemetry` | none | Leave these models out of this run |
 | `--columns=all\|keys\|none` | `all` | Column detail per entity. `keys` shows only PK, FK, and unique columns |
 | `--exclude-relations=through,morph` | none | Relation types to leave out |
 | `--format=markdown\|mmd` | `markdown` | Markdown with a mermaid fence, or a raw `.mmd` file |
@@ -150,6 +153,68 @@ Everything is included by default. Use the options to limit it:
 
 Output is deterministic: tables, columns, and edges are always emitted in the
 same order, so the committed ERD only changes when your schema or models do.
+
+## Splitting a big app into groups
+
+One diagram of a hundred tables is a wall, and past a certain size no hosted
+renderer will draw it at all. Groups are the structural answer: name the
+subsets your team actually talks about, and each one gets its own committed
+diagram.
+
+```php
+'groups' => [
+    'billing' => [App\Models\Invoice::class, App\Models\Payment::class],
+    'catalog' => [App\Models\Product::class, App\Models\Category::class],
+],
+```
+
+A bare `php artisan cartographer:erd` now writes the full diagram plus one
+file per group, derived from the main output path:
+
+```
+docs/erd.md
+docs/erd/billing.md
+docs/erd/catalog.md
+```
+
+Give a group an `output` key to put its file somewhere else:
+
+```php
+'billing' => [
+    'models' => [App\Models\Invoice::class],
+    'output' => 'docs/finance/billing.md',
+],
+```
+
+`--group=billing` regenerates one group on its own, and
+`cartographer:check` covers every group alongside the full diagram.
+
+A relation that leaves a group keeps its edge, and the model on the far side
+is drawn as an empty box. You can see that an invoice belongs to a user
+without the billing diagram growing a copy of the user table:
+
+```mermaid
+erDiagram
+    invoices }o--|| users : "user"
+
+    invoices {
+        bigint id PK
+        bigint user_id FK
+    }
+    users
+```
+
+For a one-off diagram that is not worth committing, `--only` and `--except`
+scope a single run without touching the group files:
+
+```bash
+php artisan cartographer:erd --only=Order,Invoice --stdout
+php artisan cartographer:erd --except=Telemetry
+```
+
+`--only` scopes the diagram the way a group does, stubs and all. `--except`
+removes those models entirely, on top of whatever `exclude_models` already
+drops.
 
 ## Keeping it honest in CI
 
@@ -184,7 +249,11 @@ whatever your workflow already does to get one:
 
 | Option | Purpose |
 | --- | --- |
+| `--group=billing` | Check one configured group instead of everything |
 | `--connection=` | Which database connection to introspect |
+
+Use `--group` to split the check across CI jobs, never as the only check: a
+bare `cartographer:check` is what proves every committed file is current.
 
 ## Hosted renderer limits
 
@@ -207,6 +276,8 @@ The ways out, cheapest first:
 
 - `--columns=keys` keeps only PK, FK, and unique columns. `--columns=none`
   drops the column blocks entirely and usually halves the source again.
+- Groups split the app into per-domain diagrams that each stay well inside
+  the limit. See the section above.
 - `--models` with `--depth` renders one subsystem instead of the whole app.
 - `--exclude-relations=through,morph` drops the edge types that fan out most.
 
@@ -242,6 +313,13 @@ return [
 
         // Columns to hide, keyed by model class.
         'exclude' => [],
+    ],
+
+    // Named subsets that each get their own diagram, written beside the main
+    // one: docs/erd.md gives docs/erd/billing.md. Add an 'output' key to a
+    // group to place its file elsewhere.
+    'groups' => [
+        // 'billing' => [App\Models\Invoice::class],
     ],
 
     // Hosted renderer limits. Crossing one only produces a warning; the

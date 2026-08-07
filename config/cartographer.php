@@ -87,6 +87,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Groups
+    |--------------------------------------------------------------------------
+    |
+    | Named subsets that each get their own committed diagram, written beside
+    | the main one: "docs/erd.md" gives "docs/erd/billing.md". A relation
+    | leaving a group keeps its edge, and the foreign entity is drawn as an
+    | empty box. Pass an "output" key to place a group's file elsewhere.
+    |
+    */
+
+    'groups' => [
+        // 'billing' => [App\Models\Invoice::class, App\Models\Payment::class],
+        // 'sales' => [
+        //     'models' => [App\Models\Order::class],
+        //     'output' => 'docs/sales-erd.md',
+        // ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Renderer Limits
     |--------------------------------------------------------------------------
     |

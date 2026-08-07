@@ -8,8 +8,11 @@ use Byrcsc\Cartographer\Commands\CheckCommand;
 use Byrcsc\Cartographer\Commands\ErdCommand;
 use Byrcsc\Cartographer\DatabaseSchema;
 use Byrcsc\Cartographer\DiagramGenerator;
+use Byrcsc\Cartographer\DiagramGroup;
+use Byrcsc\Cartographer\DiagramTarget;
 use Byrcsc\Cartographer\GeneratedDiagram;
 use Byrcsc\Cartographer\GenerationException;
+use Byrcsc\Cartographer\GenerationOverrides;
 use Byrcsc\Cartographer\GenerationSettings;
 use Byrcsc\Cartographer\Graph;
 use Byrcsc\Cartographer\GraphAssembler;
@@ -41,8 +44,11 @@ dataset('public surface', [
     ErdCommand::class,
     DatabaseSchema::class,
     DiagramGenerator::class,
+    DiagramGroup::class,
+    DiagramTarget::class,
     GeneratedDiagram::class,
     GenerationException::class,
+    GenerationOverrides::class,
     GenerationSettings::class,
     Graph::class,
     GraphAssembler::class,
@@ -75,6 +81,7 @@ it('merges the package config', function (): void {
     expect(config('cartographer.output'))->toBe('docs/erd.md')
         ->and(config('cartographer.format'))->toBe('markdown')
         ->and(config('cartographer.columns.mode'))->toBe('all')
+        ->and(config('cartographer.groups'))->toBe([])
         ->and(config('cartographer.limits.max_text_size'))->toBe(50000)
         ->and(config('cartographer.limits.max_edges'))->toBe(500)
         ->and(config('cartographer.relations.strict_types_only'))->toBeFalse()

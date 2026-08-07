@@ -6,6 +6,7 @@ namespace Byrcsc\Cartographer\Commands;
 
 use Byrcsc\Cartographer\AtomicFileWriter;
 use Byrcsc\Cartographer\DiagramGenerator;
+use Byrcsc\Cartographer\GenerationOverrides;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use RuntimeException;
@@ -19,6 +20,9 @@ final class ErdCommand extends Command
         {--depth= : How many relationship hops to follow from the seeds}
         {--columns= : Column detail per entity: all, keys or none}
         {--exclude-relations= : Comma-separated relation types to leave out}
+        {--group= : Render only the named configured group}
+        {--only= : Comma-separated models to scope the diagram to}
+        {--except= : Comma-separated models to leave out of the diagram}
         {--format= : Output format: markdown or mmd}
         {--output= : Where the file is written}
         {--stdout : Print to stdout instead of writing a file}
@@ -36,7 +40,8 @@ final class ErdCommand extends Command
     public function handle(): int
     {
         try {
-            $settings = $this->configuredSettings()->with(
+            $stdout = (bool) $this->option('stdout');
+            $settings = $this->configuredSettings()->with(new GenerationOverrides(
                 connection: $this->stringOption('connection'),
                 output: $this->stringOption('output'),
                 format: $this->stringOption('format'),
@@ -44,8 +49,11 @@ final class ErdCommand extends Command
                 excludeRelations: $this->csvOption('exclude-relations'),
                 seeds: $this->csvOption('models'),
                 depth: $this->depthOption(),
-            );
-            $stdout = (bool) $this->option('stdout');
+                only: $this->csvOption('only'),
+                except: $this->csvOption('except'),
+                group: $this->stringOption('group'),
+                stdout: $stdout,
+            ));
             // Under --stdout the diagram is the stream, so nothing else may
             // enter it.
             $warn = $stdout ? null : function (string $message): void {
@@ -68,9 +76,10 @@ final class ErdCommand extends Command
 
                 $this->writer->write($diagram->path, $diagram->contents);
                 $this->components->info(sprintf(
-                    'Generated %d entities and %d edges. Written to [%s].',
+                    'Generated %d entities and %d edges%s. Written to [%s].',
                     $diagram->entityCount,
                     $diagram->edgeCount,
+                    $diagram->group === null ? '' : " for group [{$diagram->group}]",
                     $diagram->path,
                 ));
             }

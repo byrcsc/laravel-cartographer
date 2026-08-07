@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Byrcsc\Cartographer\Commands;
 
 use Byrcsc\Cartographer\DiagramGenerator;
+use Byrcsc\Cartographer\GenerationOverrides;
 use Byrcsc\Cartographer\UnifiedDiff;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
@@ -21,6 +22,7 @@ final class CheckCommand extends Command
     use ResolvesGenerationSettings;
 
     protected $signature = 'cartographer:check
+        {--group= : Check only the named configured group}
         {--connection= : Which database connection to introspect}';
 
     protected $description = 'Fail when a committed diagram no longer matches your models and schema';
@@ -35,7 +37,10 @@ final class CheckCommand extends Command
     public function handle(): int
     {
         try {
-            $settings = $this->configuredSettings()->with(connection: $this->stringOption('connection'));
+            $settings = $this->configuredSettings()->with(new GenerationOverrides(
+                connection: $this->stringOption('connection'),
+                group: $this->stringOption('group'),
+            ));
             $diagrams = $this->generator->generate($settings, base_path(), function (string $message): void {
                 $this->components->warn($message);
             });

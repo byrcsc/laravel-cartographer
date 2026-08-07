@@ -102,7 +102,7 @@ final class MermaidRenderer
     /** @return list<SchemaColumn> */
     private function columns(GraphEntity $entity, string $mode): array
     {
-        if ($mode === 'none') {
+        if ($mode === 'none' || $entity->isStub) {
             return [];
         }
 

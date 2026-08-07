@@ -31,7 +31,10 @@ final readonly class GenerationSettings
      * @param  list<class-string<Model>>  $excludeModels
      * @param  array<class-string<Model>, list<string>>  $columnExcludes
      * @param  list<string>  $excludeRelations
+     * @param  array<string, DiagramGroup>  $groups
      * @param  list<string>  $seeds
+     * @param  list<string>  $only
+     * @param  list<string>  $except
      */
     public function __construct(
         public array $paths,
@@ -44,8 +47,14 @@ final readonly class GenerationSettings
         public array $excludeRelations,
         public bool $strictTypesOnly,
         public RendererLimits $limits,
+        public array $groups = [],
         public array $seeds = [],
         public ?int $depth = null,
+        public array $only = [],
+        public array $except = [],
+        public ?string $group = null,
+        public bool $singleTarget = false,
+        public bool $outputOverridden = false,
     ) {
         self::assertOneOf($format, self::FORMATS, 'Format');
         self::assertOneOf($columnMode, self::COLUMN_MODES, 'Column mode');
@@ -77,52 +86,127 @@ final readonly class GenerationSettings
                 self::nullablePositiveInt($config, 'limits.max_text_size', RendererLimits::DEFAULT_MAX_TEXT_SIZE),
                 self::nullablePositiveInt($config, 'limits.max_edges', RendererLimits::DEFAULT_MAX_EDGES),
             ),
+            groups: self::groups($config),
         );
     }
 
     /**
-     * Apply command line overrides. A null argument leaves the configured value
-     * in place, which is how every option on the command falls back to config.
-     *
-     * @param  list<string>|null  $excludeRelations
-     * @param  list<string>|null  $seeds
+     * Apply command line overrides. A null value leaves the configured value in
+     * place, which is how every option on the command falls back to config.
      */
-    public function with(
-        ?string $connection = null,
-        ?string $output = null,
-        ?string $format = null,
-        ?string $columnMode = null,
-        ?array $excludeRelations = null,
-        ?array $seeds = null,
-        ?int $depth = null,
-    ): self {
+    public function with(GenerationOverrides $overrides): self
+    {
         return new self(
             paths: $this->paths,
             excludeModels: $this->excludeModels,
-            connection: $connection ?? $this->connection,
-            output: $output ?? $this->output,
-            format: $format ?? $this->format,
-            columnMode: $columnMode ?? $this->columnMode,
+            connection: $overrides->connection ?? $this->connection,
+            output: $overrides->output ?? $this->output,
+            format: $overrides->format ?? $this->format,
+            columnMode: $overrides->columnMode ?? $this->columnMode,
             columnExcludes: $this->columnExcludes,
-            excludeRelations: $excludeRelations ?? $this->excludeRelations,
+            excludeRelations: $overrides->excludeRelations ?? $this->excludeRelations,
             strictTypesOnly: $this->strictTypesOnly,
             limits: $this->limits,
-            seeds: $seeds ?? $this->seeds,
-            depth: $depth ?? $this->depth,
+            groups: $this->groups,
+            seeds: $overrides->seeds ?? $this->seeds,
+            depth: $overrides->depth ?? $this->depth,
+            only: $overrides->only ?? $this->only,
+            except: $overrides->except ?? $this->except,
+            group: $overrides->group ?? $this->group,
+            singleTarget: $overrides->narrowsToOneDiagram(),
+            outputOverridden: $overrides->output !== null,
         );
     }
 
     /**
-     * The output path as written to disk. Relative paths resolve against the
-     * project root; absolute and Windows drive paths are left alone.
+     * The files this run produces, in a stable order: the full diagram first,
+     * then each configured group in config order.
+     *
+     * @return non-empty-list<DiagramTarget>
      */
-    public function outputPath(string $basePath): string
+    public function targets(): array
     {
-        if (preg_match('/^(?:[A-Za-z]:[\\\\\/]|[\\\\\/]{1,2})/', $this->output) === 1) {
-            return $this->output;
+        if ($this->group !== null) {
+            if ($this->only !== [] || $this->except !== [] || $this->seeds !== [] || $this->depth !== null) {
+                throw new InvalidArgumentException(
+                    'A group is already a scope, so [--group] cannot be combined with '
+                    .'[--only], [--except], [--models] or [--depth].',
+                );
+            }
+
+            if ($this->outputOverridden) {
+                throw new InvalidArgumentException(
+                    'A group writes to its own configured path, so [--group] cannot be combined with [--output].',
+                );
+            }
+
+            $group = $this->groups[$this->group] ?? null;
+
+            if ($group === null) {
+                throw new InvalidArgumentException(sprintf(
+                    'Unknown group [%s]. Configured groups: %s.',
+                    $this->group,
+                    $this->groups === [] ? 'none' : implode(', ', array_keys($this->groups)),
+                ));
+            }
+
+            return [$this->groupTarget($group)];
         }
 
-        return rtrim($basePath, '\\/').DIRECTORY_SEPARATOR.$this->output;
+        $main = new DiagramTarget($this->output, $this->only === [] ? null : $this->only);
+
+        if ($this->singleTarget) {
+            return [$main];
+        }
+
+        return array_merge([$main], array_map($this->groupTarget(...), array_values($this->groups)));
+    }
+
+    /**
+     * A group without an explicit output lands beside the main diagram, in a
+     * directory named after it: docs/erd.md gives docs/erd/billing.md.
+     */
+    public function groupOutput(DiagramGroup $group): string
+    {
+        if ($group->output !== null) {
+            return $group->output;
+        }
+
+        $directory = dirname($this->output);
+        $extension = pathinfo($this->output, PATHINFO_EXTENSION);
+        $stem = pathinfo($this->output, PATHINFO_FILENAME);
+        $prefix = $directory === '' || $directory === '.' ? '' : $directory.'/';
+
+        // With no extension on the main output, its own name is already taken
+        // by a file, so the group cannot live in a directory of that name.
+        if ($extension === '') {
+            return $prefix.$stem.'-'.$group->name.'.'.self::extensionFor($this->format);
+        }
+
+        return $prefix.$stem.'/'.$group->name.'.'.$extension;
+    }
+
+    private static function extensionFor(string $format): string
+    {
+        return $format === 'mmd' ? 'mmd' : 'md';
+    }
+
+    private function groupTarget(DiagramGroup $group): DiagramTarget
+    {
+        return new DiagramTarget($this->groupOutput($group), $group->models, $group->name);
+    }
+
+    /**
+     * An output path as written to disk. Relative paths resolve against the
+     * project root; absolute and Windows drive paths are left alone.
+     */
+    public static function resolvePath(string $output, string $basePath): string
+    {
+        if (preg_match('/^(?:[A-Za-z]:[\\\\\/]|[\\\\\/]{1,2})/', $output) === 1) {
+            return $output;
+        }
+
+        return rtrim($basePath, '\\/').DIRECTORY_SEPARATOR.$output;
     }
 
     /**
@@ -203,19 +287,20 @@ final readonly class GenerationSettings
      * @param  array<array-key, mixed>  $config
      * @return list<string>
      */
-    private static function stringList(array $config, string $key): array
+    private static function stringList(array $config, string $key, ?string $label = null): array
     {
+        $label ??= "cartographer.{$key}";
         $value = self::value($config, $key, []);
 
         if (! is_array($value)) {
-            throw new InvalidArgumentException("[cartographer.{$key}] must be an array of strings.");
+            throw new InvalidArgumentException("[{$label}] must be an array of strings.");
         }
 
         $strings = [];
 
         foreach ($value as $item) {
             if (! is_string($item) || trim($item) === '') {
-                throw new InvalidArgumentException("[cartographer.{$key}] must contain only non-empty strings.");
+                throw new InvalidArgumentException("[{$label}] must contain only non-empty strings.");
             }
 
             $strings[] = trim($item);
@@ -228,14 +313,15 @@ final readonly class GenerationSettings
      * @param  array<array-key, mixed>  $config
      * @return list<class-string<Model>>
      */
-    private static function modelList(array $config, string $key): array
+    private static function modelList(array $config, string $key, ?string $label = null): array
     {
+        $label ??= "cartographer.{$key}";
         $models = [];
 
-        foreach (self::stringList($config, $key) as $model) {
+        foreach (self::stringList($config, $key, $label) as $model) {
             if (! is_a($model, Model::class, true)) {
                 throw new InvalidArgumentException(
-                    "[cartographer.{$key}] must contain only Eloquent model class names.",
+                    "[{$label}] must contain only Eloquent model class names.",
                 );
             }
 
@@ -284,6 +370,57 @@ final readonly class GenerationSettings
         }
 
         return $excludes;
+    }
+
+    /**
+     * A group is a list of model classes. The longer form adds an output
+     * override: ['models' => [...], 'output' => 'docs/billing.md'].
+     *
+     * @param  array<array-key, mixed>  $config
+     * @return array<string, DiagramGroup>
+     */
+    private static function groups(array $config): array
+    {
+        $value = self::value($config, 'groups', []);
+
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('[cartographer.groups] must be an array keyed by group name.');
+        }
+
+        $groups = [];
+
+        foreach ($value as $name => $definition) {
+            if (! is_string($name) || trim($name) === '') {
+                throw new InvalidArgumentException('[cartographer.groups] must be keyed by non-empty group names.');
+            }
+
+            $name = trim($name);
+
+            if (! is_array($definition)) {
+                throw new InvalidArgumentException(
+                    "[cartographer.groups.{$name}] must be a list of model classes, or an array with a [models] key.",
+                );
+            }
+
+            $models = array_key_exists('models', $definition) ? $definition['models'] : $definition;
+            $output = array_key_exists('output', $definition) ? $definition['output'] : null;
+
+            if (! is_array($models) || $models === []) {
+                throw new InvalidArgumentException("[cartographer.groups.{$name}.models] must list at least one model.");
+            }
+
+            if ($output !== null && (! is_string($output) || trim($output) === '')) {
+                throw new InvalidArgumentException("[cartographer.groups.{$name}.output] must be a non-empty string.");
+            }
+
+            $groups[$name] = new DiagramGroup(
+                $name,
+                self::modelList(['models' => $models], 'models', "cartographer.groups.{$name}.models"),
+                $output === null ? null : trim($output),
+            );
+        }
+
+        return $groups;
     }
 
     /** @param array<array-key, mixed> $config */
