@@ -39,6 +39,31 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   exit code. Set either key to `null` to switch that check off.
 - Laravel 13 support.
 - Dependency testing against both the lowest and stable supported versions.
+- A generation pipeline on the public API, so a diagram can be produced
+  without going through a command: `DiagramGenerator` with
+  `GenerationSettings`, `GenerationOverrides`, `DiagramTarget`,
+  `DiagramGroup`, `GeneratedDiagram`, and `GenerationException`. Every command
+  runs through it, so a command and a programmatic call cannot disagree.
+  Export and theming are public alongside it: `DiagramExporter`,
+  `ExportRequest`, `MermaidCliExporter`, `MermaidCliLocator`, `ThemePreset`,
+  `ThemeResolver`, `RendererLimits`, and `UnifiedDiff`.
+- `MermaidRenderer::diagram()` and `MermaidRenderer::wrap()`, which split raw
+  Mermaid source from its file wrapper so callers can measure or export the
+  source without rendering the graph twice. `render()` is unchanged.
+- `GraphEntity::$isStub`, marking an entity drawn on the boundary of a scoped
+  diagram. A stub keeps its edges and carries no columns.
+
+### Changed
+
+- **`symfony/process` is now a required dependency** (`^7.2 || ^8.0`). It runs
+  the mermaid-cli binary for the `svg` and `png` formats. mermaid-cli itself
+  is still never a dependency of this package.
+- Relationship detection is cached per model class for the lifetime of a run.
+  Detection instantiates each model and invokes its methods, so it is the most
+  expensive step; a run that draws the same model into the full diagram and
+  into one or more groups now pays for it once.
+- `minimum-stability` is no longer declared as `dev`. The package resolves
+  against stable releases, with `prefer-stable` kept.
 
 ### Removed
 
